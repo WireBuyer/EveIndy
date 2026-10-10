@@ -1,0 +1,25 @@
+package com.wirebuyer.eveindy_backend.bom;
+
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.ArrayList;
+import java.util.List;
+
+@RestController
+public class BomController {
+    private final BomService bomService;
+
+    public BomController(BomService bomService) {
+        this.bomService = bomService;
+    }
+
+
+    // eve online bill of materials entry point. pass in blueprint names here
+    @GetMapping("/")
+    public void bom() {
+        // initialize some eve blueprints here
+        List<String> choices = new ArrayList<>(List.of("Vexor Blueprint"));
+        bomService.getData(choices);
+    }
+}

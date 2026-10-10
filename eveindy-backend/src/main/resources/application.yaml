@@ -1,0 +1,19 @@
+spring:
+  application:
+    name: eveindy-backend
+  datasource:
+    url: jdbc:sqlite:file:./src/main/resources/eve.db?mode=ro
+    driver-class-name: org.sqlite.JDBC
+  jpa:
+    database-platform: org.hibernate.community.dialect.SQLiteDialect
+    hibernate:
+      ddl-auto: none
+      naming:
+        physical-strategy: org.hibernate.boot.model.naming.PhysicalNamingStrategyStandardImpl
+  sql:
+    init:
+      mode: never
+
+logging:
+  level:
+    root: ERROR
