@@ -1,28 +1,30 @@
 package com.wirebuyer.eveindy_backend.bom;
 
-import com.wirebuyer.eveindy_backend.bom.inv.InvRepository;
 import com.wirebuyer.eveindy_backend.bom.inv.InvType;
+import com.wirebuyer.eveindy_backend.bom.inv.InvTypesRepository;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @Service
 public class BomService {
 
-    private final InvRepository invRepository;
+    private static final int MANUFACTURING_ACTIVITY_ID = 1;
 
-    public BomService(InvRepository invRepository) {
-        this.invRepository = invRepository;
+    private final InvTypesRepository invTypesRepository;
+
+    public BomService(InvTypesRepository invTypesRepository) {
+        this.invTypesRepository = invTypesRepository;
     }
 
-
-    public void getData(List<String> choices) {
-        List<InvType> res = invRepository.findByTypeNameIn(choices);
-
-        for (InvType invType : res) {
-            System.out.println(invType);
+    public List<MaterialTotal> calculateMaterials(List<String> choices) {
+        List<InvType> blueprints = invTypesRepository.findByTypeNameIn(choices);
+        for (InvType blueprint : blueprints) {
+            System.out.println(blueprint);
         }
 
-
+        List<MaterialTotal> totals = new ArrayList<>();
+        return totals;
     }
 }

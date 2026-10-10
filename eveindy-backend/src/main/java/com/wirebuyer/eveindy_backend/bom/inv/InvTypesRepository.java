@@ -4,7 +4,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
 
-public interface InvRepository extends JpaRepository<InvType, Integer> {
+public interface InvTypesRepository extends JpaRepository<InvType, Integer> {
 
     List<InvType> findByTypeNameIn(List<String> names);
 }

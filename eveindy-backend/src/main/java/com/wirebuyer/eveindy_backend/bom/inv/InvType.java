@@ -10,15 +10,15 @@ public class InvType {
     @Column(name = "typeID")
     private Integer typeID;
 
-    @Column(name = "groupID") private int groupID;
+    @Column(name = "groupID") private Integer groupID;
 
     @Column(name = "typeName") private String typeName;
 
-    @Column(name = "volume") private double volume;
+    @Column(name = "volume") private Double volume;
 
-    @Column(name = "marketGroupID") private int marketGroupID;
+    @Column(name = "marketGroupID") private Integer marketGroupID;
 
-    @Column(name = "iconID") private int iconID;
+    @Column(name = "iconID") private Integer iconID;
 
     protected InvType() {
     }
@@ -27,7 +27,7 @@ public class InvType {
         return typeID;
     }
 
-    public int getGroupID() {
+    public Integer getGroupID() {
         return groupID;
     }
 
@@ -35,27 +35,20 @@ public class InvType {
         return typeName;
     }
 
-    public double getVolume() {
+    public Double getVolume() {
         return volume;
     }
 
-    public int getMarketGroupID() {
+    public Integer getMarketGroupID() {
         return marketGroupID;
     }
 
-    public int getIconID() {
+    public Integer getIconID() {
         return iconID;
     }
 
     @Override
     public String toString() {
-        return "InvType{" +
-                "typeID=" + typeID +
-                ", groupID=" + groupID +
-                ", typeName='" + typeName + '\'' +
-                ", volume=" + volume +
-                ", marketGroupID=" + marketGroupID +
-                ", iconID=" + iconID +
-                '}';
+        return typeName + ", typeID=" + typeID;
     }
 }
