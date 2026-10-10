@@ -33,4 +33,5 @@ build/
 .vscode/
 
 eve.db
+flow.md
 # docs/
