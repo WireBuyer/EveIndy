@@ -18,7 +18,7 @@ public class BomController {
     @GetMapping("/")
     public void bom() {
         // initialize some eve blueprints here
-        List<String> choices = List.of("Vexor Blueprint", "Heron Blueprint", "Punisher Blueprint");
+        List<String> choices = List.of("Vexor Blueprint");
         for (MaterialTotal material : bomService.calculateMaterials(choices)) {
             System.out.println(material.materialName() + ": " + material.quantity());
         }

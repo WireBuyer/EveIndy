@@ -1,4 +1,4 @@
-package com.wirebuyer.eveindy_backend.bom.inv;
+package com.wirebuyer.eveindy_backend.bom.entity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
