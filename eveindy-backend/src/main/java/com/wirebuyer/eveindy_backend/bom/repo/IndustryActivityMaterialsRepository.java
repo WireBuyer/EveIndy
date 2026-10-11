@@ -17,9 +17,11 @@ public class IndustryActivityMaterialsRepository {
 
     public List<IndustryActivityMaterial> findMaterials(int typeID, int activityID) {
         return jdbcClient.sql("""
-                SELECT typeID, activityID, materialTypeID, quantity
-                FROM industryActivityMaterials
-                WHERE typeID = :typeID AND activityID = :activityID
+                SELECT m.typeID, m.activityID, m.materialTypeID, m.quantity,
+                       material.typeName AS materialName
+                FROM industryActivityMaterials m
+                JOIN invTypes material ON material.typeID = m.materialTypeID
+                WHERE m.typeID = :typeID AND m.activityID = :activityID
                 """)
                 .param("typeID", typeID)
                 .param("activityID", activityID)
