@@ -7,3 +7,5 @@ Users organize builds into plans, choose runs and print counts for roots (only p
 - [BOM](features/bom.md): settings, dependencies, quantities, time, and shopping lists.
 - [Structures](features/structures.md): profiles and bonuses.
 - [Job fees](features/job-fees.md): production installation costs.
+
+Python prototype done here: https://github.com/WireBuyer/eve-indy-prototype/tree/job-fees
