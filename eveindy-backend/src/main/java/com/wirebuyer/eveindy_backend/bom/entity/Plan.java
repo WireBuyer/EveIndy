@@ -1,5 +1,7 @@
 package com.wirebuyer.eveindy_backend.bom.entity;
 
+import com.wirebuyer.eveindy_backend.bom.model.ProductionPrint;
+
 import java.util.*;
 // TODO: move this file to another package
 public class Plan {

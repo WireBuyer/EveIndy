@@ -1,6 +1,6 @@
 package com.wirebuyer.eveindy_backend.bom;
 
-import com.wirebuyer.eveindy_backend.bom.entity.ProductionPrint;
+import com.wirebuyer.eveindy_backend.bom.model.ProductionPrint;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -33,7 +33,9 @@ public class BomController {
         List<ProductionPrint> productionPrints = List.of(
                 new ProductionPrint(971, 1, 1, 0, 0)
         );
-        bomService.calculateMaterials(productionPrints);
+        for (MaterialTotal material : bomService.calculateMaterials(productionPrints)) {
+            System.out.println(material.materialName() + ": " + material.quantity());
+        }
 
     }
 }

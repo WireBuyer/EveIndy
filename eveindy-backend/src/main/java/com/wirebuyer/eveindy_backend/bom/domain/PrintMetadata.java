@@ -1,0 +1,10 @@
+package com.wirebuyer.eveindy_backend.bom.domain;
+
+public record PrintMetadata(
+        int blueprintID,
+        int productID,
+        int activityID,
+        String blueprintName,
+        String productName,
+        long outputPerRun
+) {}

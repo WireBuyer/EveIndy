@@ -1,4 +1,4 @@
-package com.wirebuyer.eveindy_backend.bom.entity;
+package com.wirebuyer.eveindy_backend.bom.model;
 
 /**
  * Production settings for a blueprint, including print count, optional run count,
