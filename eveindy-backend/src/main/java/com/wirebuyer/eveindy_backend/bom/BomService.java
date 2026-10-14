@@ -41,8 +41,11 @@ public class BomService {
         // got the plan id from the user
         // get the plan info from the database
         // pull the plan data out like the list of root prints (simulated here with the param)
+        // use the buyProductTypeIDs to prevent recursion of those marked ids
+        Set<Integer> buyProductTypeIDs = new HashSet<>(Set.of(4051, 4246, 4247, 4312));
 
         Map<Integer, Integer> depths = validateAndGetDepths(productionPrints);
+
 
         Map<Integer, MaterialTotal> materialTotals = new LinkedHashMap<>();
         for (ProductionPrint productionPrint : productionPrints) {
@@ -73,6 +76,10 @@ public class BomService {
                 .toList()) {
             MaterialTotal materialTotal = materialTotals.get(entry.getKey());
             if (materialTotal == null || materialTotal.quantity() <= 0) {
+                continue;
+            }
+
+            if (buyProductTypeIDs.contains(entry.getKey())) {
                 continue;
             }
 
@@ -116,7 +123,7 @@ public class BomService {
             if (!entry.getValue().equals(currentDepth)) {
                 currentDepth = entry.getValue();
                 System.out.println("----- depth " + currentDepth + " -----");
-                System.out.printf("%-" + nameWidth + "s  %12s%n", "Material", "Quantity");
+//                System.out.printf("%-" + nameWidth + "s  %12s%n", "Material", "Quantity");
             }
             System.out.printf(Locale.US, "%-" + nameWidth + "s  %,12d%n",
                     total.materialName(), total.quantity());

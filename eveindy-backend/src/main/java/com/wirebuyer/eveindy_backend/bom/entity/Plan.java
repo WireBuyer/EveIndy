@@ -9,7 +9,7 @@ public class Plan {
     private String planID;
     private final List<ProductionPrint> rootPrints = new ArrayList<>();
     private final Map<Integer, ProductionPrint> printOverrides = new LinkedHashMap<>();
-//    private final Set<Integer> buyProductTypeIDs = new HashSet<>();
+    private final Set<Integer> buyProductTypeIDs = new HashSet<>();
 //    private String primaryManufacturingStructureID;
 //    private String primaryReactionStructureID;
 //    private final Map<Integer, String> structureOverrides = new LinkedHashMap<>();
