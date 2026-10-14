@@ -42,6 +42,8 @@ public class BomService {
         // get the plan info from the database
         // pull the plan data out like the list of root prints (simulated here with the param)
 
+        Map<Integer, Integer> depths = validateAndGetDepths(productionPrints);
+
         Map<Integer, MaterialTotal> materialTotals = new LinkedHashMap<>();
         for (ProductionPrint productionPrint : productionPrints) {
             PrintMetadata metadata = metadataForPrint.get(productionPrint.blueprintID());
@@ -65,5 +67,89 @@ public class BomService {
             }
         }
         return new ArrayList<>(materialTotals.values());
+    }
+
+    private Map<Integer, Integer> validateAndGetDepths(List<ProductionPrint> productionPrints) {
+        Map<Integer, Integer> depths = new HashMap<>();
+        Set<Integer> selectedProducts = new HashSet<>();
+        Set<Integer> usedChildren = new HashSet<>();
+
+        for (ProductionPrint productionPrint : productionPrints) {
+            PrintMetadata metadata = metadataForPrint.get(productionPrint.blueprintID());
+            if (metadata == null) {
+                throw new IllegalArgumentException(
+                        "Unknown production blueprint ID: " + productionPrint.blueprintID());
+            }
+
+            Set<Integer> descendants = new HashSet<>();
+            Map<Integer, Integer> rootDepths = new HashMap<>();
+            Set<Integer> activePrints = new HashSet<>();
+            accumulateMaterials(metadata, 0, descendants, rootDepths, activePrints);
+
+            if (selectedProducts.contains(metadata.productID())) {
+                throw new IllegalArgumentException(metadata.blueprintName()
+                        + " cannot be selected because " + metadata.productName() + " is already selected.");
+            }
+            if (usedChildren.contains(metadata.productID())) {
+                throw new IllegalArgumentException(metadata.blueprintName()
+                        + " cannot be selected because " + metadata.productName()
+                        + " is already required by another selection.");
+            }
+            for (int selectedProduct : selectedProducts) {
+                if (descendants.contains(selectedProduct)) {
+                    throw new IllegalArgumentException(metadata.blueprintName()
+                            + " cannot be selected because it requires an existing root: "
+                            + printMetadataForProduct.get(selectedProduct).productName() + ".");
+                }
+            }
+
+            selectedProducts.add(metadata.productID());
+            usedChildren.addAll(descendants);
+            rootDepths.forEach((productID, depth) -> depths.merge(productID, depth, Math::max));
+        }
+        printDepths(depths);
+        return depths;
+    }
+
+    private void printDepths(Map<Integer, Integer> depths) {
+        Map<Integer, String> materialNames = new HashMap<>();
+        materialsForPrint.values().forEach(activities -> activities.values().forEach(inputs ->
+                inputs.forEach(input -> materialNames.put(input.materialTypeID(), input.materialName()))));
+
+        Integer currentDepth = null;
+        for (Map.Entry<Integer, Integer> entry : depths.entrySet().stream()
+                .sorted(Map.Entry.<Integer, Integer>comparingByValue()
+                        .thenComparing(Map.Entry.comparingByKey()))
+                .toList()) {
+            if (!entry.getValue().equals(currentDepth)) {
+                currentDepth = entry.getValue();
+                System.out.println("----- depth " + currentDepth + " -----");
+            }
+            PrintMetadata metadata = printMetadataForProduct.get(entry.getKey());
+            String name = metadata == null ? materialNames.get(entry.getKey()) : metadata.productName();
+            System.out.println(name);
+        }
+    }
+
+    private void accumulateMaterials(PrintMetadata metadata, int depth, Set<Integer> descendants,
+                                     Map<Integer, Integer> depths, Set<Integer> activePrints) {
+        activePrints.add(metadata.blueprintID());
+        List<MaterialInput> inputs = materialsForPrint
+                .getOrDefault(metadata.blueprintID(), Map.of())
+                .getOrDefault(metadata.activityID(), List.of());
+
+        for (MaterialInput input : inputs) {
+            int productID = input.materialTypeID();
+            int materialDepth = depth + 1;
+            descendants.add(productID);
+            depths.merge(productID, materialDepth, Math::max);
+
+            PrintMetadata childMetadata = printMetadataForProduct.get(productID);
+            if (childMetadata == null || activePrints.contains(childMetadata.blueprintID())) {
+                continue;
+            }
+            accumulateMaterials(childMetadata, materialDepth, descendants, depths, activePrints);
+        }
+        activePrints.remove(metadata.blueprintID());
     }
 }
