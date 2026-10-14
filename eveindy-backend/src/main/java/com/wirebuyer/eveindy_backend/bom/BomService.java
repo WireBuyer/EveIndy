@@ -66,7 +66,61 @@ public class BomService {
                                 existing.materialName(), existing.quantity() + added.quantity()));
             }
         }
+
+        for (Map.Entry<Integer, Integer> entry : depths.entrySet().stream()
+                .sorted(Map.Entry.<Integer, Integer>comparingByValue()
+                        .thenComparing(Map.Entry.comparingByKey()))
+                .toList()) {
+            MaterialTotal materialTotal = materialTotals.get(entry.getKey());
+            if (materialTotal == null || materialTotal.quantity() <= 0) {
+                continue;
+            }
+
+            PrintMetadata metadata = printMetadataForProduct.get(entry.getKey());
+            if (metadata == null) {
+                continue;
+            }
+
+            long requiredQuantity = materialTotal.quantity();
+            long runs = Math.ceilDiv(requiredQuantity, metadata.outputPerRun());
+            List<MaterialInput> inputs = materialsForPrint
+                    .getOrDefault(metadata.blueprintID(), Map.of())
+                    .getOrDefault(metadata.activityID(), List.of());
+
+            for (MaterialInput input : inputs) {
+                long quantity = input.baseQuantity() * runs;
+                materialTotals.merge(input.materialTypeID(),
+                        new MaterialTotal(input.materialTypeID(), input.materialName(), quantity),
+                        (existing, added) -> new MaterialTotal(existing.materialTypeID(),
+                                existing.materialName(), existing.quantity() + added.quantity()));
+            }
+        }
+        printMaterialTotals(materialTotals, depths);
         return new ArrayList<>(materialTotals.values());
+    }
+
+    private void printMaterialTotals(Map<Integer, MaterialTotal> materialTotals, Map<Integer, Integer> depths) {
+        int nameWidth = Math.max("Material".length(), materialTotals.values().stream()
+                .mapToInt(total -> total.materialName().length())
+                .max().orElse(0));
+
+        Integer currentDepth = null;
+        for (Map.Entry<Integer, Integer> entry : depths.entrySet().stream()
+                .sorted(Map.Entry.<Integer, Integer>comparingByValue()
+                        .thenComparing(Map.Entry.comparingByKey()))
+                .toList()) {
+            MaterialTotal total = materialTotals.get(entry.getKey());
+            if (total == null) {
+                continue;
+            }
+            if (!entry.getValue().equals(currentDepth)) {
+                currentDepth = entry.getValue();
+                System.out.println("----- depth " + currentDepth + " -----");
+                System.out.printf("%-" + nameWidth + "s  %12s%n", "Material", "Quantity");
+            }
+            System.out.printf(Locale.US, "%-" + nameWidth + "s  %,12d%n",
+                    total.materialName(), total.quantity());
+        }
     }
 
     private Map<Integer, Integer> validateAndGetDepths(List<ProductionPrint> productionPrints) {
@@ -107,7 +161,7 @@ public class BomService {
             usedChildren.addAll(descendants);
             rootDepths.forEach((productID, depth) -> depths.merge(productID, depth, Math::max));
         }
-        printDepths(depths);
+//        printDepths(depths);
         return depths;
     }
 
