@@ -1,5 +1,6 @@
 package com.wirebuyer.eveindy_backend.bom.entity;
 
+import com.wirebuyer.eveindy_backend.bom.model.PrintOverride;
 import com.wirebuyer.eveindy_backend.bom.model.ProductionPrint;
 
 import java.util.*;
@@ -8,7 +9,7 @@ public class Plan {
 
     private String planID;
     private final List<ProductionPrint> rootPrints = new ArrayList<>();
-    private final Map<Integer, ProductionPrint> printOverrides = new LinkedHashMap<>();
+    private final Map<Integer, PrintOverride> printOverrides = new LinkedHashMap<>();
     private final Set<Integer> buyProductTypeIDs = new HashSet<>();
 //    private String primaryManufacturingStructureID;
 //    private String primaryReactionStructureID;

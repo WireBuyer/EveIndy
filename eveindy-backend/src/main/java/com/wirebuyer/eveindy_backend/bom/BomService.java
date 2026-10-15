@@ -1,6 +1,7 @@
 package com.wirebuyer.eveindy_backend.bom;
 
 import com.wirebuyer.eveindy_backend.bom.domain.PrintMetadata;
+import com.wirebuyer.eveindy_backend.bom.model.PrintOverride;
 import com.wirebuyer.eveindy_backend.bom.model.ProductionPrint;
 import com.wirebuyer.eveindy_backend.bom.repo.IndustryRepository;
 import org.springframework.stereotype.Service;
@@ -43,7 +44,12 @@ public class BomService {
         // pull the plan data out like the list of root prints (simulated here with the param)
         // use the buyProductTypeIDs to prevent recursion of those marked ids
         Set<Integer> buyProductTypeIDs = new HashSet<>(Set.of(4051, 4246, 4247, 4312));
-        Map<Integer, ProductionPrint> printOverrides = new HashMap<>();
+
+        Map<Integer, PrintOverride> printOverrides = Map.ofEntries(
+                Map.entry(57523, new PrintOverride(57523, 1, 7, 0)),
+                Map.entry(21026, new PrintOverride(21026, 1, 10, 0)),
+                Map.entry(57515, new PrintOverride(57515, 1, 10, 0))
+        );
 
         Map<Integer, Integer> depths = validateAndGetDepths(productionPrints);
 
@@ -57,7 +63,7 @@ public class BomService {
             }
 
             BomNode node = new BomNode(metadata, productionPrint);
-            int runs = node.productionPrint().runs() == null ? 1 : node.productionPrint().runs();
+            int runs = node.productionPrint().runs();
             int me = node.productionPrint().me();
             accumulateInputs(metadata, runs, node.productionPrint().prints(), me, materialTotals);
         }
@@ -83,7 +89,7 @@ public class BomService {
             long requiredQuantity = materialTotal.quantity();
             long runs = Math.ceilDiv(requiredQuantity, metadata.outputPerRun());
             int me = 0;
-            ProductionPrint override = printOverrides.get(metadata.blueprintID());
+            PrintOverride override = printOverrides.get(metadata.blueprintID());
             if (override != null) {
                 me = override.me();
             }
