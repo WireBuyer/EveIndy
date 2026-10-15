@@ -43,6 +43,7 @@ public class BomService {
         // pull the plan data out like the list of root prints (simulated here with the param)
         // use the buyProductTypeIDs to prevent recursion of those marked ids
         Set<Integer> buyProductTypeIDs = new HashSet<>(Set.of(4051, 4246, 4247, 4312));
+        Map<Integer, ProductionPrint> printOverrides = new HashMap<>();
 
         Map<Integer, Integer> depths = validateAndGetDepths(productionPrints);
 
@@ -57,17 +58,8 @@ public class BomService {
 
             BomNode node = new BomNode(metadata, productionPrint);
             int runs = node.productionPrint().runs() == null ? 1 : node.productionPrint().runs();
-            List<MaterialInput> inputs = materialsForPrint
-                    .getOrDefault(node.metadata().blueprintID(), Map.of())
-                    .getOrDefault(node.metadata().activityID(), List.of());
-
-            for (MaterialInput input : inputs) {
-                long quantity = input.baseQuantity() * runs * node.productionPrint().prints();
-                materialTotals.merge(input.materialTypeID(),
-                        new MaterialTotal(input.materialTypeID(), input.materialName(), quantity),
-                        (existing, added) -> new MaterialTotal(existing.materialTypeID(),
-                                existing.materialName(), existing.quantity() + added.quantity()));
-            }
+            int me = node.productionPrint().me();
+            accumulateInputs(metadata, runs, node.productionPrint().prints(), me, materialTotals);
         }
 
         for (Map.Entry<Integer, Integer> entry : depths.entrySet().stream()
@@ -90,20 +82,33 @@ public class BomService {
 
             long requiredQuantity = materialTotal.quantity();
             long runs = Math.ceilDiv(requiredQuantity, metadata.outputPerRun());
-            List<MaterialInput> inputs = materialsForPrint
-                    .getOrDefault(metadata.blueprintID(), Map.of())
-                    .getOrDefault(metadata.activityID(), List.of());
-
-            for (MaterialInput input : inputs) {
-                long quantity = input.baseQuantity() * runs;
-                materialTotals.merge(input.materialTypeID(),
-                        new MaterialTotal(input.materialTypeID(), input.materialName(), quantity),
-                        (existing, added) -> new MaterialTotal(existing.materialTypeID(),
-                                existing.materialName(), existing.quantity() + added.quantity()));
+            int me = 0;
+            ProductionPrint override = printOverrides.get(metadata.blueprintID());
+            if (override != null) {
+                me = override.me();
             }
+            accumulateInputs(metadata, runs, 1, me, materialTotals);
         }
         printMaterialTotals(materialTotals, depths);
         return new ArrayList<>(materialTotals.values());
+    }
+
+    private void accumulateInputs(PrintMetadata metadata, long runs, int prints, int me,
+                                  Map<Integer, MaterialTotal> materialTotals) {
+        long materialPercent = metadata.activityID() == 1 ? 100L - me : 100L;
+        List<MaterialInput> inputs = materialsForPrint
+                .getOrDefault(metadata.blueprintID(), Map.of())
+                .getOrDefault(metadata.activityID(), List.of());
+
+        for (MaterialInput input : inputs) {
+            long inputPerPrint = Math.ceilDiv(
+                    runs * Math.max(100L, input.baseQuantity() * materialPercent), 100L);
+            long quantity = inputPerPrint * prints;
+            materialTotals.merge(input.materialTypeID(),
+                    new MaterialTotal(input.materialTypeID(), input.materialName(), quantity),
+                    (existing, added) -> new MaterialTotal(existing.materialTypeID(),
+                            existing.materialName(), existing.quantity() + added.quantity()));
+        }
     }
 
     private void printMaterialTotals(Map<Integer, MaterialTotal> materialTotals, Map<Integer, Integer> depths) {
