@@ -38,7 +38,7 @@ public class BomService {
         this.materialsForPrint = Map.copyOf(materials);
     }
 
-    public List<MaterialTotal> calculateMaterials(List<ProductionPrint> productionPrints) {
+    public BomResult calculateBom(List<ProductionPrint> productionPrints) {
         // got the plan id from the user
         // get the plan info from the database
         // pull the plan data out like the list of root prints (simulated here with the param)
@@ -53,8 +53,9 @@ public class BomService {
 
         Map<Integer, Integer> depths = validateAndGetDepths(productionPrints);
 
-
         Map<Integer, MaterialTotal> materialTotals = new LinkedHashMap<>();
+        Map<Integer, List<BomNode>> builds = new LinkedHashMap<>();
+        List<MaterialTotal> shoppingList = new ArrayList<>();
         for (ProductionPrint productionPrint : productionPrints) {
             PrintMetadata metadata = metadataForPrint.get(productionPrint.blueprintID());
             if (metadata == null) {
@@ -62,10 +63,12 @@ public class BomService {
                         "Unknown production blueprint ID: " + productionPrint.blueprintID());
             }
 
-            BomNode node = new BomNode(metadata, productionPrint);
-            int runs = node.productionPrint().runs();
-            int me = node.productionPrint().me();
-            accumulateInputs(metadata, runs, node.productionPrint().prints(), me, materialTotals);
+            long runs = productionPrint.runs();
+            int prints = productionPrint.prints();
+            long requiredQuantity = runs * prints * metadata.outputPerRun();
+            BomNode node = calculateBuild(metadata, runs, prints, productionPrint.me(),
+                    productionPrint.te(), requiredQuantity, materialTotals);
+            builds.computeIfAbsent(0, depth -> new ArrayList<>()).add(node);
         }
 
         for (Map.Entry<Integer, Integer> entry : depths.entrySet().stream()
@@ -78,29 +81,37 @@ public class BomService {
             }
 
             if (buyProductTypeIDs.contains(entry.getKey())) {
+                shoppingList.add(materialTotal);
                 continue;
             }
 
             PrintMetadata metadata = printMetadataForProduct.get(entry.getKey());
             if (metadata == null) {
+                shoppingList.add(materialTotal);
                 continue;
             }
 
             long requiredQuantity = materialTotal.quantity();
-            long runs = Math.ceilDiv(requiredQuantity, metadata.outputPerRun());
+            int prints = 1;
             int me = 0;
+            int te = 0;
             PrintOverride override = printOverrides.get(metadata.blueprintID());
             if (override != null) {
+                prints = override.prints();
                 me = override.me();
+                te = override.te();
             }
-            accumulateInputs(metadata, runs, 1, me, materialTotals);
+            long runs = Math.ceilDiv(requiredQuantity, prints * metadata.outputPerRun());
+            BomNode node = calculateBuild(metadata, runs, prints, me, te,
+                    requiredQuantity, materialTotals);
+            builds.computeIfAbsent(entry.getValue(), depth -> new ArrayList<>()).add(node);
         }
         printMaterialTotals(materialTotals, depths);
-        return new ArrayList<>(materialTotals.values());
+        return new BomResult(builds, shoppingList);
     }
 
-    private void accumulateInputs(PrintMetadata metadata, long runs, int prints, int me,
-                                  Map<Integer, MaterialTotal> materialTotals) {
+    private BomNode calculateBuild(PrintMetadata metadata, long runs, int prints, int me, int te,
+                                   long requiredQuantity, Map<Integer, MaterialTotal> materialTotals) {
         long materialPercent = metadata.activityID() == 1 ? 100L - me : 100L;
         List<MaterialInput> inputs = materialsForPrint
                 .getOrDefault(metadata.blueprintID(), Map.of())
@@ -115,6 +126,9 @@ public class BomService {
                     (existing, added) -> new MaterialTotal(existing.materialTypeID(),
                             existing.materialName(), existing.quantity() + added.quantity()));
         }
+
+        long producedQuantity = runs * prints * metadata.outputPerRun();
+        return new BomNode(metadata, prints, me, te, runs, requiredQuantity, producedQuantity);
     }
 
     private void printMaterialTotals(Map<Integer, MaterialTotal> materialTotals, Map<Integer, Integer> depths) {
