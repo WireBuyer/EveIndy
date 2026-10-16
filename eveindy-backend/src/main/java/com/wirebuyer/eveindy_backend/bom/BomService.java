@@ -6,6 +6,7 @@ import com.wirebuyer.eveindy_backend.bom.model.ProductionPrint;
 import com.wirebuyer.eveindy_backend.bom.repo.IndustryRepository;
 import org.springframework.stereotype.Service;
 
+import java.time.Duration;
 import java.util.*;
 
 @Service
@@ -106,7 +107,7 @@ public class BomService {
                     requiredQuantity, materialTotals);
             builds.computeIfAbsent(entry.getValue(), depth -> new ArrayList<>()).add(node);
         }
-        printMaterialTotals(materialTotals, depths);
+        printBuilds(builds);
         return new BomResult(builds, shoppingList);
     }
 
@@ -128,30 +129,41 @@ public class BomService {
         }
 
         long producedQuantity = runs * prints * metadata.outputPerRun();
-        return new BomNode(metadata, prints, me, te, runs, requiredQuantity, producedQuantity);
+        return new BomNode(metadata, prints, me, te, runs, requiredQuantity, producedQuantity, 1);
     }
 
-    private void printMaterialTotals(Map<Integer, MaterialTotal> materialTotals, Map<Integer, Integer> depths) {
-        int nameWidth = Math.max("Material".length(), materialTotals.values().stream()
-                .mapToInt(total -> total.materialName().length())
+    private void printBuilds(Map<Integer, List<BomNode>> builds) {
+        int nameWidth = Math.max("Product".length(), builds.values().stream()
+                .flatMap(List::stream)
+                .mapToInt(node -> node.metadata().productName().length())
                 .max().orElse(0));
 
-        Integer currentDepth = null;
-        for (Map.Entry<Integer, Integer> entry : depths.entrySet().stream()
-                .sorted(Map.Entry.<Integer, Integer>comparingByValue()
-                        .thenComparing(Map.Entry.comparingByKey()))
-                .toList()) {
-            MaterialTotal total = materialTotals.get(entry.getKey());
-            if (total == null) {
-                continue;
+        for (Map.Entry<Integer, List<BomNode>> entry : builds.entrySet()) {
+            System.out.println("----- depth " + entry.getKey() + " -----");
+            for (BomNode node : entry.getValue()) {
+                Duration duration = Duration.ofSeconds(node.timePerPrint());
+                // Display duration years as 365 days.
+                long years = duration.toDays() / 365;
+                long days = duration.toDays() % 365;
+                StringJoiner formattedTime = new StringJoiner(" ");
+                if (years > 0) {
+                    formattedTime.add(years + "y");
+                }
+                if (days > 0) {
+                    formattedTime.add(days + "d");
+                }
+                if (duration.toHoursPart() > 0) {
+                    formattedTime.add(duration.toHoursPart() + "h");
+                }
+                if (duration.toMinutesPart() > 0) {
+                    formattedTime.add(duration.toMinutesPart() + "m");
+                }
+                if (duration.toSecondsPart() > 0) {
+                    formattedTime.add(duration.toSecondsPart() + "s");
+                }
+                System.out.printf(Locale.US, "%-" + nameWidth + "s  %,12d  %12s%n",
+                        node.metadata().productName(), node.requiredQuantity(), formattedTime);
             }
-            if (!entry.getValue().equals(currentDepth)) {
-                currentDepth = entry.getValue();
-                System.out.println("----- depth " + currentDepth + " -----");
-//                System.out.printf("%-" + nameWidth + "s  %12s%n", "Material", "Quantity");
-            }
-            System.out.printf(Locale.US, "%-" + nameWidth + "s  %,12d%n",
-                    total.materialName(), total.quantity());
         }
     }
 
@@ -193,28 +205,7 @@ public class BomService {
             usedChildren.addAll(descendants);
             rootDepths.forEach((productID, depth) -> depths.merge(productID, depth, Math::max));
         }
-//        printDepths(depths);
         return depths;
-    }
-
-    private void printDepths(Map<Integer, Integer> depths) {
-        Map<Integer, String> materialNames = new HashMap<>();
-        materialsForPrint.values().forEach(activities -> activities.values().forEach(inputs ->
-                inputs.forEach(input -> materialNames.put(input.materialTypeID(), input.materialName()))));
-
-        Integer currentDepth = null;
-        for (Map.Entry<Integer, Integer> entry : depths.entrySet().stream()
-                .sorted(Map.Entry.<Integer, Integer>comparingByValue()
-                        .thenComparing(Map.Entry.comparingByKey()))
-                .toList()) {
-            if (!entry.getValue().equals(currentDepth)) {
-                currentDepth = entry.getValue();
-                System.out.println("----- depth " + currentDepth + " -----");
-            }
-            PrintMetadata metadata = printMetadataForProduct.get(entry.getKey());
-            String name = metadata == null ? materialNames.get(entry.getKey()) : metadata.productName();
-            System.out.println(name);
-        }
     }
 
     private void accumulateMaterials(PrintMetadata metadata, int depth, Set<Integer> descendants,

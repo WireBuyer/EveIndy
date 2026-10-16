@@ -10,5 +10,6 @@ public record BomNode(
         int te,
         long runs,
         long requiredQuantity,
-        long producedQuantity
+        long producedQuantity,
+        long timePerPrint
 ) {}
