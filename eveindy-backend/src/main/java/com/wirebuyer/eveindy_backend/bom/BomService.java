@@ -15,6 +15,7 @@ public class BomService {
     private final Map<Integer, PrintMetadata> metadataForPrint;
     private final Map<Integer, PrintMetadata> printMetadataForProduct;
     private final Map<Integer, Map<Integer, List<MaterialInput>>> materialsForPrint;
+    private final BomInputHelper inputHelper;
 
     public BomService(IndustryRepository industryRepository) {
         Map<Integer, PrintMetadata> printMetadata = new HashMap<>();
@@ -37,19 +38,27 @@ public class BomService {
             return Map.copyOf(activities);
         });
         this.materialsForPrint = Map.copyOf(materials);
+        this.inputHelper = new BomInputHelper(this.metadataForPrint);
     }
 
-    public BomResult calculateBom(List<ProductionPrint> productionPrints) {
+    public BomResult calculateBom() {
         // got the plan id from the user
         // get the plan info from the database
-        // pull the plan data out like the list of root prints (simulated here with the param)
+        // pull the plan data out like the list of root prints (simulated below)
+        List<ProductionPrint> productionPrints = List.of(
+//                inputHelper.productionPrint("Vexor Blueprint", 1, 1, 0, 0),
+                inputHelper.productionPrint("Raven Blueprint", 1, 1, 0, 0)
+        );
+
         // use the buyProductTypeIDs to prevent recursion of those marked ids
-        Set<Integer> buyProductTypeIDs = new HashSet<>(Set.of(4051, 4246, 4247, 4312));
+        Set<Integer> buyProductTypeIDs = inputHelper.buyProducts(List.of(
+                "Nitrogen Fuel Block", "Hydrogen Fuel Block", "Helium Fuel Block", "Oxygen Fuel Block"
+        ));
 
         Map<Integer, PrintOverride> printOverrides = Map.ofEntries(
-                Map.entry(57523, new PrintOverride(57523, 1, 7, 0)),
-                Map.entry(21026, new PrintOverride(21026, 1, 10, 0)),
-                Map.entry(57515, new PrintOverride(57515, 1, 10, 0))
+//                inputHelper.printOverride("Life Support Backup Unit Blueprint", 1, 7, 0),
+//                inputHelper.printOverride("Capital Jump Drive Blueprint", 1, 10, 0),
+//                inputHelper.printOverride("Auto-Integrity Preservation Seal Blueprint", 1, 10, 0)
         );
 
         Map<Integer, Integer> depths = validateAndGetDepths(productionPrints);
@@ -108,6 +117,7 @@ public class BomService {
             builds.computeIfAbsent(entry.getValue(), depth -> new ArrayList<>()).add(node);
         }
         printBuilds(builds);
+        printShoppingList(shoppingList);
         return new BomResult(builds, shoppingList);
     }
 
@@ -129,7 +139,18 @@ public class BomService {
         }
 
         long producedQuantity = runs * prints * metadata.outputPerRun();
-        return new BomNode(metadata, prints, me, te, runs, requiredQuantity, producedQuantity, 1);
+        long timePerPrint = calculateTime(metadata, runs, te);
+        return new BomNode(metadata, prints, me, te, runs, requiredQuantity, producedQuantity, timePerPrint);
+    }
+
+    private long calculateTime(PrintMetadata metadata, long runs, int te) {
+        long timePercent = metadata.activityID() == 1
+                ? 100L - te
+                : 100L;
+
+        return Math.ceilDiv(
+                runs * metadata.activityTime() * timePercent,
+                100L);
     }
 
     private void printBuilds(Map<Integer, List<BomNode>> builds) {
@@ -164,6 +185,18 @@ public class BomService {
                 System.out.printf(Locale.US, "%-" + nameWidth + "s  %,12d  %12s%n",
                         node.metadata().productName(), node.requiredQuantity(), formattedTime);
             }
+        }
+    }
+
+    private void printShoppingList(List<MaterialTotal> shoppingList) {
+        int nameWidth = Math.max("Material".length(), shoppingList.stream()
+                .mapToInt(material -> material.materialName().length())
+                .max().orElse(0));
+
+        System.out.println("----- shopping list -----");
+        for (MaterialTotal material : shoppingList) {
+            System.out.printf(Locale.US, "%-" + nameWidth + "s  %,12d%n",
+                    material.materialName(), material.quantity());
         }
     }
 

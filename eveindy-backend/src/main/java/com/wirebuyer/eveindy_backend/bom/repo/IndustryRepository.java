@@ -23,8 +23,10 @@ public class IndustryRepository {
                        p.activityID,
                        bp.typeName AS blueprintName,
                        prod.typeName AS productName,
-                       p.quantity AS outputPerRun
+                       p.quantity AS outputPerRun,
+                       a.time AS activityTime
                 FROM industryActivityProducts p
+                JOIN industryActivity a ON a.typeID = p.typeID AND a.activityID = p.activityID
                 JOIN invTypes bp ON bp.typeID = p.typeID
                 JOIN invTypes prod ON prod.typeID = p.productTypeID
                 WHERE p.activityID IN (1, 11)

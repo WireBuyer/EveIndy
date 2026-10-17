@@ -6,5 +6,6 @@ public record PrintMetadata(
         int activityID,
         String blueprintName,
         String productName,
-        long outputPerRun
+        long outputPerRun,
+        long activityTime
 ) {}

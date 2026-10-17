@@ -32,15 +32,17 @@ Example: the demand is 16, but the print only outputs in units of 10. That means
 
 For each input, enforce at least one unit per run, then multiply by runs. Round the per-print quantity to two decimals, then up to a whole unit, before multiplying by print count.
 
-`baseInput` and `baseTime` are recipe quantities and seconds per run:
+`baseInput` and `activityTime` are recipe quantities and seconds per run:
 
 ```text
 inputPerPrint = runs * max(1, baseInput * materialFactor)
 totalInput = prints * ceil(round(inputPerPrint, 2))
-time = baseTime × runs × prints × timeFactor
+timePerPrint = ceil(activityTime × runs × timeFactor)
 ```
 
 `materialFactor` and `timeFactor` combine blueprint and [structure multipliers](structures.md). Reaction formulas have no ME/TE modifiers on the prints themselves. They only get structure-related bonuses.
+
+Time is calculated once per build and rounded upward to whole seconds per print. Root TE comes from its production settings; children use the local default of zero unless an override supplies TE, including an explicit zero. Currently, `timeFactor` applies blueprint TE only for manufacturing (`activityID == 1`); reactions (`activityID == 11`) use a factor of one. Structure time bonuses remain deferred. Print count affects calculated child runs and is not multiplied into `timePerPrint`.
 
 ## Results
 
