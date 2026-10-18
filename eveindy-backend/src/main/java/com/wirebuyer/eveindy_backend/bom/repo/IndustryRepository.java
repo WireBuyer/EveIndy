@@ -41,6 +41,7 @@ public class IndustryRepository {
                        m.activityID,
                        m.materialTypeID,
                        mat.typeName AS materialName,
+                       mat.groupID,
                        m.quantity AS baseQuantity
                 FROM industryActivityMaterials m
                 JOIN invTypes bp ON bp.typeID = m.typeID

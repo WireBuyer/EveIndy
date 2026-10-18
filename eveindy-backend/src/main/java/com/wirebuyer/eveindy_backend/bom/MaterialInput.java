@@ -5,5 +5,6 @@ public record MaterialInput(
         int activityID,
         int materialTypeID,
         String materialName,
+        int groupID,
         long baseQuantity
 ) {}

@@ -133,9 +133,9 @@ public class BomService {
                     runs * Math.max(100L, input.baseQuantity() * materialPercent), 100L);
             long quantity = inputPerPrint * prints;
             materialTotals.merge(input.materialTypeID(),
-                    new MaterialTotal(input.materialTypeID(), input.materialName(), quantity),
+                    new MaterialTotal(input.materialTypeID(), input.materialName(), input.groupID(), quantity),
                     (existing, added) -> new MaterialTotal(existing.materialTypeID(),
-                            existing.materialName(), existing.quantity() + added.quantity()));
+                            existing.materialName(), existing.groupID(), existing.quantity() + added.quantity()));
         }
 
         long producedQuantity = runs * prints * metadata.outputPerRun();
