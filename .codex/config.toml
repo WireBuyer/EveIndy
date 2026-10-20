@@ -1,0 +1,7 @@
+[mcp_servers.mantine]
+enabled = true
+command = "npx"
+args = ["-y", "@mantine/mcp-server"]
+
+[mcp_servers.mantine.tools.get_item_props]
+approval_mode = "approve"
