@@ -32,6 +32,9 @@ build/
 ### VS Code ###
 .vscode/
 
+# Local secrets
+.env
+
 eve.db
 flow.md
 # docs/

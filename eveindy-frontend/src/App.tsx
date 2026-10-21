@@ -1,6 +1,5 @@
 import {
   Box,
-  Button,
   Divider,
   Group,
   MantineProvider,
@@ -9,6 +8,7 @@ import {
 } from "@mantine/core";
 import "@mantine/core/styles.css";
 import Plans from "./Plans";
+import LoginArea from "./LoginArea";
 
 function App() {
   return (
@@ -20,7 +20,7 @@ function App() {
               <ThemeIcon>E</ThemeIcon>
               <Text>Eveindy</Text>
             </Group>
-            <Button onClick={() => console.log("login")}>Login</Button>
+            <LoginArea />
           </Group>
           <Divider />
         </header>
