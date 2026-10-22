@@ -2,6 +2,7 @@ package com.wirebuyer.eveindy_backend.bom.repo;
 
 import com.wirebuyer.eveindy_backend.bom.MaterialInput;
 import com.wirebuyer.eveindy_backend.bom.domain.PrintMetadata;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -12,7 +13,7 @@ import java.util.List;
 public class IndustryRepository {
     private final JdbcClient jdbcClient;
 
-    public IndustryRepository(DataSource dataSource) {
+    public IndustryRepository(@Qualifier("sde") DataSource dataSource) {
         this.jdbcClient = JdbcClient.create(dataSource);
     }
 

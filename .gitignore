@@ -1,0 +1,27 @@
+.env
+
+# IDE settings
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.iml
+*.iws
+*.ipr
+.classpath
+.project
+.settings/
+.factorypath
+.apt_generated/
+.sts4-cache/
+.springBeans
+
+# Dependencies and generated output
+node_modules/
+target/
+build/
+dist/
+dist-ssr/
+.cache/
+logs/
+*.log
+*.tsbuildinfo

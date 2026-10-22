@@ -27,17 +27,23 @@ spring:
   config:
     import: optional:file:.env[.properties]
   datasource:
-    url: jdbc:sqlite:file:./src/main/resources/eve.db?mode=ro
-    driver-class-name: org.sqlite.JDBC
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
   jpa:
-    database-platform: org.hibernate.community.dialect.SQLiteDialect
     hibernate:
       ddl-auto: none
-      naming:
-        physical-strategy: org.hibernate.boot.model.naming.PhysicalNamingStrategyStandardImpl
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
   sql:
     init:
       mode: never
+
+# SQLite reference data; Java connection wiring will be added separately.
+app:
+  sde-db:
+    jdbc-url: jdbc:sqlite:file:./src/main/resources/eve.db?mode=ro
+    driver-class-name: org.sqlite.JDBC
 
 server:
   forward-headers-strategy: framework
