@@ -1,0 +1,202 @@
+package com.wirebuyer.eveindy_backend.plan;
+
+import com.wirebuyer.eveindy_backend.EveindyBackendApplication;
+import com.wirebuyer.eveindy_backend.plan.entity.PlanEntity;
+import com.wirebuyer.eveindy_backend.security.EveOAuth2User;
+import com.wirebuyer.eveindy_backend.security.EveUserService;
+import com.wirebuyer.eveindy_backend.security.entity.EveUser;
+import com.wirebuyer.eveindy_backend.security.repo.EveUserRepository;
+import jakarta.servlet.http.Cookie;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.MediaType;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.oauth2.client.registration.ClientRegistration;
+import org.springframework.security.oauth2.client.userinfo.OAuth2UserRequest;
+import org.springframework.security.oauth2.core.AuthorizationGrantType;
+import org.springframework.security.oauth2.core.OAuth2AccessToken;
+import org.springframework.security.oauth2.core.user.DefaultOAuth2User;
+import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.OAuth2LoginRequestPostProcessor;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.web.client.MockRestServiceServer;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
+import org.springframework.web.client.RestTemplate;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.postgresql.PostgreSQLContainer;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.hamcrest.Matchers.hasSize;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.oauth2Login;
+import static org.springframework.test.web.client.ExpectedCount.twice;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@Testcontainers
+@SpringBootTest(classes = EveindyBackendApplication.class, properties = {
+        "spring.config.import=",
+        "debug=false",
+        "spring.main.banner-mode=off",
+        "logging.level.org.springframework=ERROR",
+        "logging.level.org.hibernate=ERROR",
+        "spring.jpa.open-in-view=false",
+        "spring.security.oauth2.client.registration.eveonline.client-id=test-client",
+        "spring.security.oauth2.client.registration.eveonline.client-secret=test-secret"
+})
+@AutoConfigureMockMvc
+class PlanIntegrationTests {
+
+    private static final long USER_ID = 123456789L;
+    private static final long OTHER_USER_ID = 987654321L;
+
+    @Container
+    static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:18.6");
+
+    @DynamicPropertySource
+    static void databaseProperties(DynamicPropertyRegistry registry) {
+        registry.add("spring.datasource.url", POSTGRES::getJdbcUrl);
+        registry.add("spring.datasource.username", POSTGRES::getUsername);
+        registry.add("spring.datasource.password", POSTGRES::getPassword);
+    }
+
+    @Autowired
+    MockMvc mvc;
+    @Autowired
+    PlanService service;
+    @Autowired
+    PlanRepository plans;
+    @Autowired
+    EveUserRepository users;
+    @Autowired
+    EveUserService eveUsers;
+
+    @BeforeEach
+    void clearIsolatedDatabase() {
+        plans.deleteAllInBatch();
+        users.deleteAllInBatch();
+    }
+
+    @Test
+    void listsOnlyOwnedPlans() throws Exception {
+        service.create(owner(OTHER_USER_ID).getId(), "Someone else's plan", null);
+        PlanEntity ownPlan = createPlan("My plan", null);
+
+        mvc.perform(get("/api/plan").with(user()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].id").value(ownPlan.getId().toString()));
+    }
+
+    @Test
+    void requiresAuthenticationForEveryEndpoint() throws Exception {
+        mvc.perform(get("/api/plan")).andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/plan").with(csrfHeader()))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(put("/api/plan/{id}", UUID.randomUUID()).with(csrfHeader()))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(delete("/api/plan/{id}", UUID.randomUUID()).with(csrfHeader()))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void requiresValidCsrfTokensForWrites() throws Exception {
+        PlanEntity existing = createPlan("Keep", null);
+        mvc.perform(post("/api/plan").with(user()))
+                .andExpect(status().isForbidden());
+        mvc.perform(put("/api/plan/{id}", existing.getId()).with(user()))
+                .andExpect(status().isForbidden());
+        mvc.perform(delete("/api/plan/{id}", existing.getId()).with(user()))
+                .andExpect(status().isForbidden());
+        mvc.perform(delete("/api/plan/{id}", existing.getId()).with(user())
+                        .cookie(new Cookie("XSRF-TOKEN", "expected-token"))
+                        .header("X-XSRF-TOKEN", "invalid-token"))
+                .andExpect(status().isForbidden());
+        assertThat(plans.findById(existing.getId()).orElseThrow().getName()).isEqualTo("Keep");
+    }
+
+    @Test
+    void databaseEnforcesForeignKeyAndUniqueConstraint() {
+        EveUser owner = owner(USER_ID);
+        plans.saveAndFlush(new PlanEntity(owner, "Unique", null));
+        service.create(owner.getId(), "unique", null);
+        service.create(owner(OTHER_USER_ID).getId(), "Unique", null);
+        assertThatThrownBy(() -> plans.saveAndFlush(
+                new PlanEntity(owner, "Unique", null)))
+                .isInstanceOf(DataIntegrityViolationException.class);
+        assertThatThrownBy(() -> plans.saveAndFlush(
+                new PlanEntity(users.getReferenceById(Long.MAX_VALUE), "Missing user", null)))
+                .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
+    void oauthLoginIdempotentlyPersistsTheCharacterId() {
+        RestTemplate rest = new RestTemplate();
+        MockRestServiceServer server = MockRestServiceServer.bindTo(rest).build();
+        server.expect(twice(), requestTo("https://login.eveonline.com/v2/oauth/verify"))
+                .andRespond(withSuccess("{\"CharacterID\":123456789,\"CharacterName\":\"Test pilot\",\"CharacterOwnerHash\":\"test-owner-123456789\"}",
+                        MediaType.APPLICATION_JSON));
+        eveUsers.setRestOperations(rest);
+        ClientRegistration registration = ClientRegistration.withRegistrationId("eveonline")
+                .clientId("test-client").clientSecret("test-secret")
+                .authorizationGrantType(AuthorizationGrantType.AUTHORIZATION_CODE)
+                .authorizationUri("https://login.eveonline.com/v2/oauth/authorize")
+                .tokenUri("https://login.eveonline.com/v2/oauth/token")
+                .redirectUri("https://eveindy.localhost/api/login/oauth2/code/eveonline")
+                .userInfoUri("https://login.eveonline.com/v2/oauth/verify")
+                .userNameAttributeName("CharacterID").build();
+        OAuth2UserRequest request = new OAuth2UserRequest(registration,
+                new OAuth2AccessToken(OAuth2AccessToken.TokenType.BEARER, "test-token",
+                        Instant.now(), Instant.now().plusSeconds(60)));
+        EveOAuth2User first = eveUsers.loadUser(request);
+        assertThat(first.getName()).isEqualTo(Long.toString(USER_ID));
+        assertThat(eveUsers.loadUser(request).getDbId()).isEqualTo(first.getDbId());
+        assertThat(users.findById(first.getDbId())).isPresent();
+        assertThat(users.count()).isEqualTo(1);
+        server.verify();
+    }
+
+    private OAuth2LoginRequestPostProcessor user() {
+        var oauthUser = new DefaultOAuth2User(
+                List.of(new SimpleGrantedAuthority("ROLE_USER")),
+                Map.of("CharacterID", USER_ID), "CharacterID");
+        return oauth2Login().oauth2User(new EveOAuth2User(oauthUser, owner(USER_ID).getId()));
+    }
+
+    private EveUser owner(long eveId) {
+        String hash = "test-owner-" + eveId;
+        return users.findByEveIdAndCharacterOwnerHash(eveId, hash)
+                .orElseGet(() -> users.save(new EveUser(eveId, hash, "Test pilot")));
+    }
+
+    private PlanEntity createPlan(String name, String description) {
+        return service.create(owner(USER_ID).getId(), name, description);
+    }
+
+    private RequestPostProcessor csrfHeader() {
+        return request -> {
+            String token = UUID.randomUUID().toString();
+            request.setCookies(new Cookie("XSRF-TOKEN", token));
+            request.addHeader("X-XSRF-TOKEN", token);
+            return request;
+        };
+    }
+
+}
