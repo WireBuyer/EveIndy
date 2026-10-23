@@ -25,7 +25,7 @@ spring:
             user-info-uri: https://login.eveonline.com/v2/oauth/verify
             user-name-attribute: CharacterID
   config:
-    import: optional:file:.env[.properties]
+    import: optional:file:../.env[.properties]
   datasource:
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
