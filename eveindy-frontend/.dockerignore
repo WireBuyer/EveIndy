@@ -1,0 +1,25 @@
+# IDE settings
+.idea
+.vscode
+*.iml
+*.iws
+*.ipr
+
+# Dependencies and generated output
+node_modules
+dist
+dist-ssr
+build
+.cache
+logs
+*.log
+*.tsbuildinfo
+
+# Documentation is not needed in the frontend image
+docs
+**/*.md
+**/*.mdx
+**/*.markdown
+
+# Local environment configuration
+.env
