@@ -8,6 +8,8 @@ export type AuthUser = {
 type AuthContextValue = {
   user: AuthUser | null;
   isLoggedIn: boolean;
+  isLoading: boolean;
+  isLoggingOut: boolean;
   checkAuthStatus: () => Promise<void>;
   logout: () => Promise<void>;
   getXsrfToken: () => string | undefined;

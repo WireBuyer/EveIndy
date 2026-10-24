@@ -1,34 +1,28 @@
-import {
-  Box,
-  Divider,
-  Group,
-  MantineProvider,
-  Text,
-  ThemeIcon,
-} from "@mantine/core";
-import "@mantine/core/styles.css";
-import Plans from "./Plans";
-import LoginArea from "./LoginArea";
+import { Box, Divider, Group, Text, ThemeIcon } from "@mantine/core";
+import { Outlet } from "react-router";
+import LoginArea from "./features/auth/LoginArea";
 
 function App() {
   return (
-    <MantineProvider defaultColorScheme="dark">
-      <Box miw={360}>
-        <header>
-          <Group justify="space-between" px="lg" py="md">
-            <Group gap="sm">
-              <ThemeIcon>E</ThemeIcon>
-              <Text>Eveindy</Text>
-            </Group>
-            <LoginArea />
+    <Box
+      miw={360}
+      mih="100dvh"
+      style={{ display: "flex", flexDirection: "column" }}
+    >
+      <header>
+        <Group justify="space-between" px="lg" py="md">
+          <Group gap="sm">
+            <ThemeIcon>E</ThemeIcon>
+            <Text>Eveindy</Text>
           </Group>
-          <Divider />
-        </header>
-        <Box component="main" p="lg">
-          <Plans />
-        </Box>
+          <LoginArea />
+        </Group>
+      </header>
+      <Divider />
+      <Box component="main" p="lg" style={{ flex: 1, position: "relative" }}>
+        <Outlet />
       </Box>
-    </MantineProvider>
+    </Box>
   );
 }
 

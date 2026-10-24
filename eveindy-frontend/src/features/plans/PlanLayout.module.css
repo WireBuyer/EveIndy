@@ -1,0 +1,16 @@
+.link {
+  color: var(--mantine-color-dimmed);
+  text-decoration: none;
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+  border-bottom: 2px solid transparent;
+}
+
+.link:hover {
+  color: var(--mantine-color-text);
+}
+
+.link[aria-current="page"] {
+  color: var(--mantine-primary-color-filled);
+  border-bottom-color: currentColor;
+  font-weight: 600;
+}

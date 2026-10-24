@@ -2,6 +2,7 @@ import {
   Avatar,
   Button,
   Group,
+  Loader,
   Menu,
   Text,
   UnstyledButton,
@@ -9,7 +10,13 @@ import {
 import { useAuth } from "./auth";
 
 function LoginArea() {
-  const { user, isLoggedIn, logout } = useAuth();
+  const { user, isLoggedIn, isLoading, isLoggingOut, logout } = useAuth();
+
+  if (isLoading) {
+    return (
+      <Loader size="sm" role="status" aria-label="Checking login status" />
+    );
+  }
 
   if (!isLoggedIn || !user) {
     return (
@@ -30,7 +37,9 @@ function LoginArea() {
         </UnstyledButton>
       </Menu.Target>
       <Menu.Dropdown>
-        <Menu.Item onClick={logout}>Log out</Menu.Item>
+        <Menu.Item onClick={logout} disabled={isLoggingOut}>
+          Log out
+        </Menu.Item>
       </Menu.Dropdown>
     </Menu>
   );

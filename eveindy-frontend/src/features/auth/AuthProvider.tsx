@@ -8,16 +8,28 @@ import {
 
 function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   async function checkAuthStatus() {
-    setUser(await getCurrentUser());
+    setIsLoading(true);
+    try {
+      setUser(await getCurrentUser());
+    } finally {
+      setIsLoading(false);
+    }
   }
 
   useEffect(() => {
-    getCurrentUser().then(setUser);
+    getCurrentUser()
+      .then(setUser)
+      .finally(() => setIsLoading(false));
   }, []);
 
   async function logout() {
+    if (isLoggingOut) return;
+    setIsLoggingOut(true);
+
     try {
       const token = getXsrfToken();
       if (!token) throw new Error("Missing CSRF token");
@@ -35,6 +47,8 @@ function AuthProvider({ children }: { children: ReactNode }) {
       }
     } catch (error) {
       console.error(error);
+    } finally {
+      setIsLoggingOut(false);
     }
   }
 
@@ -43,6 +57,8 @@ function AuthProvider({ children }: { children: ReactNode }) {
       value={{
         user,
         isLoggedIn: user !== null,
+        isLoading,
+        isLoggingOut,
         checkAuthStatus,
         logout,
         getXsrfToken,
