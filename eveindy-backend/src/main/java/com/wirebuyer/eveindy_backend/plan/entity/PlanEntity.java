@@ -1,12 +1,9 @@
 package com.wirebuyer.eveindy_backend.plan.entity;
 
-import com.fasterxml.jackson.annotation.JsonIgnore;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import com.wirebuyer.eveindy_backend.security.entity.EveUser;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
-import jakarta.persistence.ForeignKey;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -19,6 +16,9 @@ import jakarta.validation.constraints.Size;
 
 import java.util.UUID;
 
+import org.hibernate.annotations.OnDelete;
+import org.hibernate.annotations.OnDeleteAction;
+
 @Entity
 @Table(name = "plan", uniqueConstraints = {
         @UniqueConstraint(columnNames = {"user_id", "name"})
@@ -30,6 +30,7 @@ public class PlanEntity {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id", nullable = false)
+    @OnDelete(action = OnDeleteAction.CASCADE)
     private EveUser user;
 
     @NotBlank
