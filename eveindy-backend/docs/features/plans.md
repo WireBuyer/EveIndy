@@ -30,12 +30,13 @@ so it does not grant access to the previous owner's saved plans.
 The user entity, repository, and OAuth service are named `EveUser`,
 `EveUserRepository`, and `EveUserService`.
 
-| Method | Route            | Behavior                                                                      |
-| ------ | ---------------- | ----------------------------------------------------------------------------- |
-| GET    | `/api/plan`      | `200` with the user's plans ordered by name; an empty list is `[]`.           |
-| POST   | `/api/plan`      | Create metadata; `201` with the saved entity.                                 |
-| PUT    | `/api/plan/{id}` | Replace an existing plan's name and description; `200` with the saved entity. |
-| DELETE | `/api/plan/{id}` | Permanently delete the owned plan; `204`, without deleting its user.          |
+| Method | Route            | Behavior                                                                                                   |
+| ------ | ---------------- | ---------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/plan`      | `200` with the user's plan summaries (`id`, `name`, `description`) ordered by name; an empty list is `[]`. |
+| GET    | `/api/plan/{id}` | `200` with the owned plan and its root prints.                                                             |
+| POST   | `/api/plan`      | Create metadata; `201` with the saved entity.                                                              |
+| PUT    | `/api/plan/{id}` | Replace an existing plan's name and description; `200` with the saved entity.                              |
+| DELETE | `/api/plan/{id}` | Permanently delete the owned plan; `204`, without deleting its user.                                       |
 
 POST and PUT accept JSON such as:
 
@@ -47,3 +48,50 @@ PUT does not create missing plans.
 
 The database rejects duplicate names for the same local user. Different users
 can reuse names.
+
+## Root prints
+
+`root_prints` stores a generated UUID `id`, a required `plan_id` foreign key,
+and required integer fields `blueprint_id`, `me`, `te`, `runs`, and `prints`.
+The database enforces uniqueness of `(plan_id, blueprint_id)`. Root ownership
+comes through the plan; root rows do not store another user ID. Hibernate's
+existing schema-update configuration creates the table on application startup.
+
+`PlanEntity.rootPrints` is a lazy collection ordered by blueprint ID, with JPA
+cascading and orphan removal. Removing a root deletes its row. The database
+foreign keys cascade user deletion to plans and plan deletion to root prints.
+Deleting a root does not delete its plan or user.
+
+The plan-list endpoint maps entities through `PlanDto.from(plan)` and
+does not access or return root collections. Plan detail, create, and update
+endpoints return entities directly, including `rootPrints` (an empty list
+for plans without roots). Each root exposes `blueprintID`, `me`, `te`, `runs`, and `prints`. The row UUID
+remains internal to JPA and is excluded from JSON. API operations identify roots
+using the plan ID and blueprint ID.
+
+| Method | Route                                     | Behavior                                      |
+| ------ | ----------------------------------------- | --------------------------------------------- |
+| POST   | `/api/plan/{planId}/root-prints`          | Add a root; `201` with the saved root.        |
+| PUT    | `/api/plan/{planId}/root-prints/{rootId}` | Replace modifiers; `200` with the saved root. |
+| DELETE | `/api/plan/{planId}/root-prints/{rootId}` | Delete the root; `204`.                       |
+
+`planId` is the plan UUID; `rootId` is the root's integer blueprint ID.
+
+Root POST and PUT bodies use the existing `ProductionPrint` record:
+
+```json
+{ "blueprintID": 999, "me": 0, "te": 0, "runs": 1, "prints": 1 }
+```
+
+Use an actual published manufacturing/reaction blueprint ID from the reference
+catalog. ME must be 0–10, TE must be even and 0–20, and runs and prints must be
+positive integers. A root's blueprint cannot change on PUT; its `blueprintID`
+must match the saved root. Remove and add a root to select a different blueprint.
+
+Adding roots reuses the BOM's existing selection validation without calculating
+a BOM. Unknown blueprints, duplicate products, and parent/child root combinations
+are rejected; shared components remain allowed.
+
+Every endpoint requires authentication, and writes retain CSRF protection. Plans
+are resolved using the authenticated user's internal database ID. Missing or
+foreign-owned plans and roots outside the selected plan return `404`.

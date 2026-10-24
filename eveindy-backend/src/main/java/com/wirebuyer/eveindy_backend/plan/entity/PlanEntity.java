@@ -1,6 +1,8 @@
 package com.wirebuyer.eveindy_backend.plan.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.wirebuyer.eveindy_backend.security.entity.EveUser;
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -9,11 +11,15 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 import org.hibernate.annotations.OnDelete;
@@ -28,6 +34,7 @@ public class PlanEntity {
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
+    @JsonIgnore
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id", nullable = false)
     @OnDelete(action = OnDeleteAction.CASCADE)
@@ -41,6 +48,11 @@ public class PlanEntity {
     @Size(max = 100)
     @Column(length = 100)
     private String description;
+
+    @OneToMany(mappedBy = "plan", fetch = FetchType.LAZY,
+            cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("blueprintID ASC")
+    private List<RootPrintEntity> rootPrints = new ArrayList<>();
 
     public PlanEntity() {
     }
@@ -73,5 +85,9 @@ public class PlanEntity {
 
     public void setDescription(String description) {
         this.description = description;
+    }
+
+    public List<RootPrintEntity> getRootPrints() {
+        return rootPrints;
     }
 }

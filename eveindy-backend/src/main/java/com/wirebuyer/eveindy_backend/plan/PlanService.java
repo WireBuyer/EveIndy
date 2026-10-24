@@ -1,12 +1,16 @@
 package com.wirebuyer.eveindy_backend.plan;
 
+import com.wirebuyer.eveindy_backend.bom.BomService;
+import com.wirebuyer.eveindy_backend.bom.model.ProductionPrint;
 import com.wirebuyer.eveindy_backend.plan.entity.PlanEntity;
+import com.wirebuyer.eveindy_backend.plan.entity.RootPrintEntity;
 import com.wirebuyer.eveindy_backend.security.repo.EveUserRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -16,40 +20,110 @@ import java.util.UUID;
 public class PlanService {
 
     private final PlanRepository planRepository;
+    private final RootPrintRepository rootPrintRepository;
     private final EveUserRepository eveUserRepository;
+    private final BomService bomService;
 
-    public PlanService(PlanRepository planRepository, EveUserRepository eveUserRepository) {
+    public PlanService(PlanRepository planRepository, RootPrintRepository rootPrintRepository,
+                       EveUserRepository eveUserRepository,
+                       BomService bomService) {
         this.planRepository = planRepository;
+        this.rootPrintRepository = rootPrintRepository;
         this.eveUserRepository = eveUserRepository;
+        this.bomService = bomService;
     }
 
     // follows the default transaction behavior
-    public List<PlanEntity> list(long userId) {
+    public List<PlanEntity> getPlans(long userId) {
         return planRepository.findAllByUser_IdOrderByNameAsc(userId);
     }
 
     // overrides the default and allows writes
     @Transactional
-    public PlanEntity create(long userId, String name, String description) {
+    public PlanEntity createPlan(long userId, String name, String description) {
         PlanEntity plan = new PlanEntity(eveUserRepository.getReferenceById(userId), name.strip(), description);
         return planRepository.save(plan);
     }
 
+    public PlanEntity getPlan(long userId, UUID planId) {
+        return findOwnedPlan(userId, planId);
+    }
+
     @Transactional
-    public PlanEntity update(long userId, UUID id, String name, String description) {
-        PlanEntity plan = findOwnedPlan(userId, id);
+    public PlanEntity updatePlan(long userId, UUID planId, String name, String description) {
+        PlanEntity plan = findOwnedPlan(userId, planId);
         plan.setName(name.strip());
         plan.setDescription(description);
         return planRepository.save(plan);
     }
 
     @Transactional
-    public void delete(long userId, UUID id) {
-        planRepository.delete(findOwnedPlan(userId, id));
+    public void deletePlan(long userId, UUID planId) {
+        planRepository.delete(findOwnedPlan(userId, planId));
     }
 
-    private PlanEntity findOwnedPlan(long userId, UUID id) {
-        return planRepository.findByIdAndUser_Id(id, userId)
+    @Transactional
+    public RootPrintEntity addRootPrint(long userId, UUID planId, ProductionPrint input) {
+        // Lock the plan until commit so concurrent additions validate against the latest roots.
+        PlanEntity plan = planRepository.findLockedByIdAndUser_Id(planId, userId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Plan not found"));
+
+        // check for duplicates
+        if (plan.getRootPrints().stream()
+                .anyMatch(root -> root.getBlueprintID() == input.blueprintID())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Blueprint already exists in this plan");
+        }
+
+        // populate a list of all existing root prints, add the new one, then validate
+        List<ProductionPrint> roots = new ArrayList<>();
+        for (RootPrintEntity root : plan.getRootPrints()) {
+            roots.add(new ProductionPrint(root.getBlueprintID(), root.getMe(), root.getTe(),
+                    root.getRuns(), root.getPrints()));
+        }
+        roots.add(input);
+        try {
+            bomService.validateAndGetDepths(roots);
+        } catch (IllegalArgumentException exception) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, exception.getMessage(), exception);
+        }
+
+        // save if all checks passed
+        RootPrintEntity root = new RootPrintEntity();
+        root.setPlan(plan);
+        root.setBlueprintID(input.blueprintID());
+        root.setMe(input.me());
+        root.setTe(input.te());
+        root.setRuns(input.runs());
+        root.setPrints(input.prints());
+        plan.getRootPrints().add(root);
+        return root;
+    }
+
+    @Transactional
+    public RootPrintEntity updateRootPrint(long userId, UUID planId, int rootId, ProductionPrint input) {
+        findOwnedPlan(userId, planId);
+        RootPrintEntity root = rootPrintRepository.findByPlan_IdAndBlueprintID(planId, rootId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Root print not found"));
+        if (root.getBlueprintID() != input.blueprintID()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A root print's blueprint cannot be changed");
+        }
+        root.setMe(input.me());
+        root.setTe(input.te());
+        root.setRuns(input.runs());
+        root.setPrints(input.prints());
+        return root;
+    }
+
+    @Transactional
+    public void deleteRootPrint(long userId, UUID planId, int rootId) {
+        findOwnedPlan(userId, planId);
+        RootPrintEntity root = rootPrintRepository.findByPlan_IdAndBlueprintID(planId, rootId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Root print not found"));
+        rootPrintRepository.delete(root);
+    }
+
+    private PlanEntity findOwnedPlan(long userId, UUID planId) {
+        return planRepository.findByIdAndUser_Id(planId, userId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Plan not found"));
     }
 

@@ -200,7 +200,7 @@ public class BomService {
         }
     }
 
-    private Map<Integer, Integer> validateAndGetDepths(List<ProductionPrint> productionPrints) {
+    public Map<Integer, Integer> validateAndGetDepths(List<ProductionPrint> productionPrints) {
         Map<Integer, Integer> depths = new HashMap<>();
         Set<Integer> selectedProducts = new HashSet<>();
         Set<Integer> usedChildren = new HashSet<>();

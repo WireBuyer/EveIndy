@@ -96,7 +96,7 @@ class PlanIntegrationTests {
 
     @Test
     void listsOnlyOwnedPlans() throws Exception {
-        service.create(owner(OTHER_USER_ID).getId(), "Someone else's plan", null);
+        service.createPlan(owner(OTHER_USER_ID).getId(), "Someone else's plan", null);
         PlanEntity ownPlan = createPlan("My plan", null);
 
         mvc.perform(get("/api/plan").with(user()))
@@ -136,8 +136,8 @@ class PlanIntegrationTests {
     void databaseEnforcesForeignKeyAndUniqueConstraint() {
         EveUser owner = owner(USER_ID);
         plans.saveAndFlush(new PlanEntity(owner, "Unique", null));
-        service.create(owner.getId(), "unique", null);
-        service.create(owner(OTHER_USER_ID).getId(), "Unique", null);
+        service.createPlan(owner.getId(), "unique", null);
+        service.createPlan(owner(OTHER_USER_ID).getId(), "Unique", null);
         assertThatThrownBy(() -> plans.saveAndFlush(
                 new PlanEntity(owner, "Unique", null)))
                 .isInstanceOf(DataIntegrityViolationException.class);
@@ -187,7 +187,7 @@ class PlanIntegrationTests {
     }
 
     private PlanEntity createPlan(String name, String description) {
-        return service.create(owner(USER_ID).getId(), name, description);
+        return service.createPlan(owner(USER_ID).getId(), name, description);
     }
 
     private RequestPostProcessor csrfHeader() {
