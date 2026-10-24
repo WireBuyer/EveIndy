@@ -46,8 +46,8 @@ public class BomService {
         // get the plan info from the database
         // pull the plan data out like the list of root prints (simulated below)
         List<ProductionPrint> productionPrints = List.of(
-//                inputHelper.productionPrint("Vexor Blueprint", 1, 1, 0, 0),
-                inputHelper.productionPrint("Raven Blueprint", 1, 1, 0, 0)
+//                inputHelper.productionPrint("Vexor Blueprint", 0, 0, 1, 1),
+                inputHelper.productionPrint("Raven Blueprint", 0, 0, 1, 1)
         );
 
         // use the buyProductTypeIDs to prevent recursion of those marked ids
@@ -56,9 +56,9 @@ public class BomService {
         ));
 
         Map<Integer, PrintOverride> printOverrides = Map.ofEntries(
-//                inputHelper.printOverride("Life Support Backup Unit Blueprint", 1, 7, 0),
-//                inputHelper.printOverride("Capital Jump Drive Blueprint", 1, 10, 0),
-//                inputHelper.printOverride("Auto-Integrity Preservation Seal Blueprint", 1, 10, 0)
+//                inputHelper.printOverride("Life Support Backup Unit Blueprint", 7, 0, 1),
+//                inputHelper.printOverride("Capital Jump Drive Blueprint", 10, 0, 1),
+//                inputHelper.printOverride("Auto-Integrity Preservation Seal Blueprint", 10, 0, 1)
         );
 
         Map<Integer, Integer> depths = validateAndGetDepths(productionPrints);
@@ -76,8 +76,8 @@ public class BomService {
             long runs = productionPrint.runs();
             int prints = productionPrint.prints();
             long requiredQuantity = runs * prints * metadata.outputPerRun();
-            BomNode node = calculateBuild(metadata, runs, prints, productionPrint.me(),
-                    productionPrint.te(), requiredQuantity, materialTotals);
+            BomNode node = calculateBuild(metadata, productionPrint.me(), productionPrint.te(), runs,
+                    prints, requiredQuantity, materialTotals);
             builds.computeIfAbsent(0, depth -> new ArrayList<>()).add(node);
         }
 
@@ -102,17 +102,17 @@ public class BomService {
             }
 
             long requiredQuantity = materialTotal.quantity();
-            int prints = 1;
             int me = 0;
             int te = 0;
+            int prints = 1;
             PrintOverride override = printOverrides.get(metadata.blueprintID());
             if (override != null) {
-                prints = override.prints();
                 me = override.me();
                 te = override.te();
+                prints = override.prints();
             }
             long runs = Math.ceilDiv(requiredQuantity, prints * metadata.outputPerRun());
-            BomNode node = calculateBuild(metadata, runs, prints, me, te,
+            BomNode node = calculateBuild(metadata, me, te, runs, prints,
                     requiredQuantity, materialTotals);
             builds.computeIfAbsent(entry.getValue(), depth -> new ArrayList<>()).add(node);
         }
@@ -121,7 +121,7 @@ public class BomService {
         return new BomResult(builds, shoppingList);
     }
 
-    private BomNode calculateBuild(PrintMetadata metadata, long runs, int prints, int me, int te,
+    private BomNode calculateBuild(PrintMetadata metadata, int me, int te, long runs, int prints,
                                    long requiredQuantity, Map<Integer, MaterialTotal> materialTotals) {
         long materialPercent = metadata.activityID() == 1 ? 100L - me : 100L;
         List<MaterialInput> inputs = materialsForPrint
@@ -139,11 +139,11 @@ public class BomService {
         }
 
         long producedQuantity = runs * prints * metadata.outputPerRun();
-        long timePerPrint = calculateTime(metadata, runs, te);
-        return new BomNode(metadata, prints, me, te, runs, requiredQuantity, producedQuantity, timePerPrint);
+        long timePerPrint = calculateTime(metadata, te, runs);
+        return new BomNode(metadata, me, te, runs, prints, requiredQuantity, producedQuantity, timePerPrint);
     }
 
-    private long calculateTime(PrintMetadata metadata, long runs, int te) {
+    private long calculateTime(PrintMetadata metadata, int te, long runs) {
         long timePercent = metadata.activityID() == 1
                 ? 100L - te
                 : 100L;

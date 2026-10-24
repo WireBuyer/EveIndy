@@ -10,10 +10,10 @@ Internal result shapes:
 ```java
 record BomNode(
     PrintMetadata metadata,
-    int prints,
     int me,
     int te,
     long runs,
+    int prints,
     long requiredQuantity,
     long producedQuantity,
     long timePerPrint

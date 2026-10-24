@@ -10,10 +10,10 @@ public record BomNodeDto(
         int activityID,
         String blueprintName,
         String productName,
-        int prints,
         int me,
         int te,
         long runs,
+        int prints,
         long requiredQuantity,
         long producedQuantity,
         long timePerPrint
@@ -26,10 +26,10 @@ public record BomNodeDto(
                 metadata.activityID(),
                 metadata.blueprintName(),
                 metadata.productName(),
-                node.prints(),
                 node.me(),
                 node.te(),
                 node.runs(),
+                node.prints(),
                 node.requiredQuantity(),
                 node.producedQuantity(),
                 node.timePerPrint());

@@ -19,8 +19,8 @@ public class BomInputHelper {
         this.typeIDsForNames = Map.copyOf(typeIDs);
     }
 
-    public ProductionPrint productionPrint(String blueprintName, int prints, int runs, int me, int te) {
-        return new ProductionPrint(typeIDFromName(blueprintName), prints, runs, me, te);
+    public ProductionPrint productionPrint(String blueprintName, int me, int te, int runs, int prints) {
+        return new ProductionPrint(typeIDFromName(blueprintName), me, te, runs, prints);
     }
 
     public Set<Integer> buyProducts(List<String> productNames) {
@@ -31,9 +31,9 @@ public class BomInputHelper {
         return productTypeIDs;
     }
 
-    public Map.Entry<Integer, PrintOverride> printOverride(String blueprintName, int prints, int me, int te) {
+    public Map.Entry<Integer, PrintOverride> printOverride(String blueprintName, int me, int te, int prints) {
         int blueprintID = typeIDFromName(blueprintName);
-        return Map.entry(blueprintID, new PrintOverride(blueprintID, prints, me, te));
+        return Map.entry(blueprintID, new PrintOverride(blueprintID, me, te, prints));
     }
 
     private int typeIDFromName(String name) {
