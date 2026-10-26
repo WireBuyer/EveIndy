@@ -1,7 +1,12 @@
 package com.wirebuyer.eveindy_backend.plan;
 
+import com.wirebuyer.eveindy_backend.bom.BomInputHelper;
 import com.wirebuyer.eveindy_backend.bom.BomService;
+import com.wirebuyer.eveindy_backend.bom.domain.PrintMetadata;
 import com.wirebuyer.eveindy_backend.bom.model.ProductionPrint;
+import com.wirebuyer.eveindy_backend.plan.dto.PlanListDto;
+import com.wirebuyer.eveindy_backend.plan.dto.PlanResponse;
+import com.wirebuyer.eveindy_backend.plan.dto.RootPrintDto;
 import com.wirebuyer.eveindy_backend.plan.entity.PlanEntity;
 import com.wirebuyer.eveindy_backend.plan.entity.RootPrintEntity;
 import com.wirebuyer.eveindy_backend.security.repo.EveUserRepository;
@@ -23,19 +28,23 @@ public class PlanService {
     private final RootPrintRepository rootPrintRepository;
     private final EveUserRepository eveUserRepository;
     private final BomService bomService;
+    private final BomInputHelper inputHelper;
 
     public PlanService(PlanRepository planRepository, RootPrintRepository rootPrintRepository,
                        EveUserRepository eveUserRepository,
-                       BomService bomService) {
+                       BomService bomService, BomInputHelper inputHelper) {
         this.planRepository = planRepository;
         this.rootPrintRepository = rootPrintRepository;
         this.eveUserRepository = eveUserRepository;
         this.bomService = bomService;
+        this.inputHelper = inputHelper;
     }
 
     // follows the default transaction behavior
-    public List<PlanEntity> getPlans(long userId) {
-        return planRepository.findAllByUser_IdOrderByNameAsc(userId);
+    public List<PlanListDto> getPlans(long userId) {
+        return planRepository.findAllByUser_IdOrderByNameAsc(userId).stream()
+                .map(PlanListDto::from)
+                .toList();
     }
 
     // overrides the default and allows writes
@@ -45,8 +54,20 @@ public class PlanService {
         return planRepository.save(plan);
     }
 
-    public PlanEntity getPlan(long userId, UUID planId) {
-        return findOwnedPlan(userId, planId);
+    // get the plan and its metadata. turns the fields into dtos
+    public PlanResponse getPlan(long userId, UUID planId) {
+        PlanEntity plan = findOwnedPlan(userId, planId);
+        List<RootPrintDto> roots = new ArrayList<>();
+        for (RootPrintEntity root : plan.getRootPrints()) {
+            PrintMetadata metadata = inputHelper.getMetadataForPrint().get(root.getBlueprintID());
+            if (metadata == null) {
+                throw new IllegalStateException("Missing print metadata for blueprint ID: " + root.getBlueprintID());
+            }
+            String name = metadata.blueprintName();
+            roots.add(new RootPrintDto(root.getBlueprintID(), name,
+                    root.getMe(), root.getTe(), root.getRuns(), root.getPrints()));
+        }
+        return new PlanResponse(roots);
     }
 
     @Transactional
@@ -63,10 +84,17 @@ public class PlanService {
     }
 
     @Transactional
-    public RootPrintEntity addRootPrint(long userId, UUID planId, ProductionPrint input) {
+    public RootPrintDto addRootPrint(long userId, UUID planId, String blueprintName) {
         // Lock the plan until commit so concurrent additions validate against the latest roots.
         PlanEntity plan = planRepository.findLockedByIdAndUser_Id(planId, userId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Plan not found"));
+
+        ProductionPrint input;
+        try {
+            input = new ProductionPrint(inputHelper.typeIDFromName(blueprintName.strip()), 0, 0, 1, 1);
+        } catch (IllegalArgumentException exception) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, exception.getMessage(), exception);
+        }
 
         // check for duplicates
         if (plan.getRootPrints().stream()
@@ -96,7 +124,9 @@ public class PlanService {
         root.setRuns(input.runs());
         root.setPrints(input.prints());
         plan.getRootPrints().add(root);
-        return root;
+        String name = inputHelper.getMetadataForPrint().get(root.getBlueprintID()).blueprintName();
+        return new RootPrintDto(root.getBlueprintID(), name,
+                root.getMe(), root.getTe(), root.getRuns(), root.getPrints());
     }
 
     @Transactional

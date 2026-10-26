@@ -17,10 +17,19 @@ const router = createBrowserRouter([
     path: "/",
     element: <App />,
     children: [
-      { index: true, element: <Navigate to="/plans" replace /> },
-      { path: "plans", element: <Navigate to="/plan/1/" replace /> },
+      { index: true, element: <Navigate to="/plan/" replace /> },
+      { path: "plans", element: <Navigate to="/plan/" replace /> },
+      {
+        path: "plan",
+        ...lazyPage(() => import("./features/new/PlanListPage")),
+      },
       {
         path: "plan/:planId",
+        ...lazyPage(() => import("./features/new/PlanPage")),
+      },
+      { path: "oldplan", element: <Navigate to="/oldplan/1/" replace /> },
+      {
+        path: "oldplan/:planId",
         element: <PlanLayout />,
         children: [
           {

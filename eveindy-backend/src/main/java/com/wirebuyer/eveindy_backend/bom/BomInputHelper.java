@@ -1,42 +1,34 @@
 package com.wirebuyer.eveindy_backend.bom;
 
 import com.wirebuyer.eveindy_backend.bom.domain.PrintMetadata;
-import com.wirebuyer.eveindy_backend.bom.model.PrintOverride;
-import com.wirebuyer.eveindy_backend.bom.model.ProductionPrint;
+import com.wirebuyer.eveindy_backend.bom.repo.IndustryRepository;
+import org.springframework.stereotype.Component;
 
 import java.util.*;
 
-// Converts name-based simulated inputs into the ID-based calculation inputs.
+// Holds print metadata and converts name-based inputs into ID-based calculation inputs.
+@Component
 public class BomInputHelper {
     private final Map<String, Integer> typeIDsForNames;
+    private final Map<Integer, PrintMetadata> metadataForPrint;
 
-    public BomInputHelper(Map<Integer, PrintMetadata> metadataForPrint) {
+    public BomInputHelper(IndustryRepository industryRepository) {
         Map<String, Integer> typeIDs = new HashMap<>();
-        for (PrintMetadata metadata : metadataForPrint.values()) {
+        Map<Integer, PrintMetadata> printMetadata = new LinkedHashMap<>();
+        for (PrintMetadata metadata : industryRepository.loadPrintMetadata()) {
             typeIDs.put(metadata.blueprintName(), metadata.blueprintID());
             typeIDs.put(metadata.productName(), metadata.productID());
+            printMetadata.put(metadata.blueprintID(), metadata);
         }
         this.typeIDsForNames = Map.copyOf(typeIDs);
+        this.metadataForPrint = Collections.unmodifiableMap(printMetadata);
     }
 
-    public ProductionPrint productionPrint(String blueprintName, int me, int te, int runs, int prints) {
-        return new ProductionPrint(typeIDFromName(blueprintName), me, te, runs, prints);
+    public Map<Integer, PrintMetadata> getMetadataForPrint() {
+        return metadataForPrint;
     }
 
-    public Set<Integer> buyProducts(List<String> productNames) {
-        Set<Integer> productTypeIDs = new HashSet<>();
-        for (String productName : productNames) {
-            productTypeIDs.add(typeIDFromName(productName));
-        }
-        return productTypeIDs;
-    }
-
-    public Map.Entry<Integer, PrintOverride> printOverride(String blueprintName, int me, int te, int prints) {
-        int blueprintID = typeIDFromName(blueprintName);
-        return Map.entry(blueprintID, new PrintOverride(blueprintID, me, te, prints));
-    }
-
-    private int typeIDFromName(String name) {
+    public int typeIDFromName(String name) {
         Integer typeID = typeIDsForNames.get(name);
         if (typeID == null) {
             throw new IllegalArgumentException("Unknown type name: " + name);

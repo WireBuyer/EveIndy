@@ -12,19 +12,15 @@ import java.util.*;
 @Service
 public class BomService {
 
-    private final Map<Integer, PrintMetadata> metadataForPrint;
     private final Map<Integer, PrintMetadata> printMetadataForProduct;
     private final Map<Integer, Map<Integer, List<MaterialInput>>> materialsForPrint;
     private final BomInputHelper inputHelper;
 
-    public BomService(IndustryRepository industryRepository) {
-        Map<Integer, PrintMetadata> printMetadata = new HashMap<>();
+    public BomService(IndustryRepository industryRepository, BomInputHelper inputHelper) {
         Map<Integer, PrintMetadata> productMetadata = new HashMap<>();
-        for (PrintMetadata metadata : industryRepository.loadPrintMetadata()) {
-            printMetadata.put(metadata.blueprintID(), metadata);
+        for (PrintMetadata metadata : inputHelper.getMetadataForPrint().values()) {
             productMetadata.put(metadata.productID(), metadata);
         }
-        this.metadataForPrint = Map.copyOf(printMetadata);
         this.printMetadataForProduct = Map.copyOf(productMetadata);
 
         Map<Integer, Map<Integer, List<MaterialInput>>> materials = new HashMap<>();
@@ -38,7 +34,7 @@ public class BomService {
             return Map.copyOf(activities);
         });
         this.materialsForPrint = Map.copyOf(materials);
-        this.inputHelper = new BomInputHelper(this.metadataForPrint);
+        this.inputHelper = inputHelper;
     }
 
     public BomResult calculateBom() {
@@ -46,20 +42,27 @@ public class BomService {
         // get the plan info from the database
         // pull the plan data out like the list of root prints (simulated below)
         List<ProductionPrint> productionPrints = List.of(
-//                inputHelper.productionPrint("Vexor Blueprint", 0, 0, 1, 1),
-                inputHelper.productionPrint("Raven Blueprint", 0, 0, 1, 1)
+//                new ProductionPrint(inputHelper.typeIDFromName("Vexor Blueprint"), 0, 0, 1, 1),
+                new ProductionPrint(inputHelper.typeIDFromName("Raven Blueprint"), 0, 0, 1, 1)
         );
 
         // use the buyProductTypeIDs to prevent recursion of those marked ids
-        Set<Integer> buyProductTypeIDs = inputHelper.buyProducts(List.of(
-                "Nitrogen Fuel Block", "Hydrogen Fuel Block", "Helium Fuel Block", "Oxygen Fuel Block"
-        ));
-
-        Map<Integer, PrintOverride> printOverrides = Map.ofEntries(
-//                inputHelper.printOverride("Life Support Backup Unit Blueprint", 7, 0, 1),
-//                inputHelper.printOverride("Capital Jump Drive Blueprint", 10, 0, 1),
-//                inputHelper.printOverride("Auto-Integrity Preservation Seal Blueprint", 10, 0, 1)
+        Set<Integer> buyProductTypeIDs = Set.of(
+                inputHelper.typeIDFromName("Nitrogen Fuel Block"),
+                inputHelper.typeIDFromName("Hydrogen Fuel Block"),
+                inputHelper.typeIDFromName("Helium Fuel Block"),
+                inputHelper.typeIDFromName("Oxygen Fuel Block")
         );
+
+        List<PrintOverride> overrides = List.of(
+//                new PrintOverride(inputHelper.typeIDFromName("Life Support Backup Unit Blueprint"), 7, 0, 1),
+//                new PrintOverride(inputHelper.typeIDFromName("Capital Jump Drive Blueprint"), 10, 0, 1),
+//                new PrintOverride(inputHelper.typeIDFromName("Auto-Integrity Preservation Seal Blueprint"), 10, 0, 1)
+        );
+        Map<Integer, PrintOverride> printOverrides = new LinkedHashMap<>();
+        for (PrintOverride override : overrides) {
+            printOverrides.put(override.blueprintID(), override);
+        }
 
         Map<Integer, Integer> depths = validateAndGetDepths(productionPrints);
 
@@ -67,7 +70,7 @@ public class BomService {
         Map<Integer, List<BomNode>> builds = new LinkedHashMap<>();
         List<MaterialTotal> shoppingList = new ArrayList<>();
         for (ProductionPrint productionPrint : productionPrints) {
-            PrintMetadata metadata = metadataForPrint.get(productionPrint.blueprintID());
+            PrintMetadata metadata = inputHelper.getMetadataForPrint().get(productionPrint.blueprintID());
             if (metadata == null) {
                 throw new IllegalArgumentException(
                         "Unknown production blueprint ID: " + productionPrint.blueprintID());
@@ -206,7 +209,7 @@ public class BomService {
         Set<Integer> usedChildren = new HashSet<>();
 
         for (ProductionPrint productionPrint : productionPrints) {
-            PrintMetadata metadata = metadataForPrint.get(productionPrint.blueprintID());
+            PrintMetadata metadata = inputHelper.getMetadataForPrint().get(productionPrint.blueprintID());
             if (metadata == null) {
                 throw new IllegalArgumentException(
                         "Unknown production blueprint ID: " + productionPrint.blueprintID());

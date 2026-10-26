@@ -62,11 +62,7 @@ cascading and orphan removal. Removing a root deletes its row. The database
 foreign keys cascade user deletion to plans and plan deletion to root prints.
 Deleting a root does not delete its plan or user.
 
-The plan-list endpoint maps entities through `PlanDto.from(plan)` and
-does not access or return root collections. Plan detail, create, and update
-endpoints return entities directly, including `rootPrints` (an empty list
-for plans without roots). Each root exposes `blueprintID`, `me`, `te`, `runs`, and `prints`. The row UUID
-remains internal to JPA and is excluded from JSON. API operations identify roots
+The row UUID remains internal to JPA and is excluded from JSON. API operations identify roots
 using the plan ID and blueprint ID.
 
 | Method | Route                                     | Behavior                                      |
@@ -77,7 +73,19 @@ using the plan ID and blueprint ID.
 
 `planId` is the plan UUID; `rootId` is the root's integer blueprint ID.
 
-Root POST and PUT bodies use the existing `ProductionPrint` record:
+Root POST accepts the print name as a plain-text request body (`Content-Type:
+text/plain`):
+
+```text
+Raven Blueprint
+```
+
+The service trims the name and resolves it using the existing name-to-type-ID
+map through the injected `BomInputHelper.typeIDFromName`. Unknown names
+return `400`.
+The resolved numeric blueprint ID is stored with ME 0, TE 0, 1 run, and 1 print.
+
+Root PUT continues to use the existing ID-based `ProductionPrint` record:
 
 ```json
 { "blueprintID": 999, "me": 0, "te": 0, "runs": 1, "prints": 1 }

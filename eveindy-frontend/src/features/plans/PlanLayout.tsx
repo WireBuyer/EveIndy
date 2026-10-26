@@ -32,7 +32,7 @@ function PlanDashboard({ planId }: { planId: string | undefined }) {
   const navigate = useNavigate();
   const navigation = useNavigation();
   const { pathname } = useLocation();
-  const view = useMatch("/plan/:planId/:view")?.params.view;
+  const view = useMatch("/oldplan/:planId/:view")?.params.view;
   const selectedPlan = samplePlans.find((plan) => plan.value === planId);
   const pendingChanges: PendingSettings[] = [
     ...Object.values(rootUpdates), ...Object.values(printOverrides),
@@ -46,7 +46,7 @@ function PlanDashboard({ planId }: { planId: string | undefined }) {
 
   function selectPlan(value: string | null) {
     if (!value || value === planId) return;
-    navigate(`/plan/${encodeURIComponent(value)}${view ? `/${view}` : "/"}`);
+    navigate(`/oldplan/${encodeURIComponent(value)}${view ? `/${view}` : "/"}`);
   }
 
   function removeRoot(id: number) {
