@@ -1,5 +1,5 @@
-import { useEffect, useState, type SubmitEvent } from "react";
-import { useParams } from "react-router";
+import { useState, type SubmitEvent } from "react";
+import { useParams, useRevalidator, useRouteLoaderData } from "react-router";
 import {
   Button,
   CloseButton,
@@ -11,36 +11,16 @@ import {
   Title,
 } from "@mantine/core";
 import { getXsrfToken } from "../auth/auth";
+import type { PlanResponse } from "./planLoader";
 
-type RootBlueprint = {
-  blueprintID: number;
-  blueprintName: string;
-};
-
-function BlueprintsForm() {
-  const [roots, setRoots] = useState<RootBlueprint[]>([]);
+function BlueprintsArea() {
+  const plan = useRouteLoaderData<PlanResponse>("plan-details");
+  const roots = plan?.rootPrints ?? [];
+  const revalidator = useRevalidator();
   const [blueprintName, setBlueprintName] = useState("");
   const [duplicateError, setDuplicateError] = useState(false);
   const { planId } = useParams<{ planId: string }>();
   const name = blueprintName.trim();
-
-  useEffect(() => {
-    async function loadPlan() {
-      if (!planId) return;
-
-      const response = await fetch(`/api/plan/${encodeURIComponent(planId)}`, {
-        credentials: "include",
-      });
-      if (response.ok) {
-        const data: { rootPrints: RootBlueprint[] } = await response.json();
-        setRoots(data.rootPrints);
-      } else {
-        console.log("error");
-      }
-    }
-
-    void loadPlan();
-  }, [planId]);
 
   async function addBlueprint(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -56,23 +36,24 @@ function BlueprintsForm() {
       return;
     }
 
-    const response = await fetch(
-      `/api/plan/${encodeURIComponent(planId)}/root-prints`,
-      {
-        method: "POST",
-        credentials: "include",
-        headers: {
-          "X-XSRF-TOKEN": token,
+    try {
+      const response = await fetch(
+        `/api/plan/${encodeURIComponent(planId)}/root-prints`,
+        {
+          method: "POST",
+          credentials: "include",
+          headers: { "X-XSRF-TOKEN": token },
+          body: name,
         },
-        body: name,
-      },
-    );
-    if (!response.ok) {
+      );
+      if (response.ok) {
+        setBlueprintName("");
+        await revalidator.revalidate();
+      } else {
+        console.log("error");
+      }
+    } catch {
       console.log("error");
-    } else {
-      const root: RootBlueprint = await response.json();
-      setRoots((current) => [...current, root]);
-      setBlueprintName("");
     }
   }
 
@@ -95,9 +76,7 @@ function BlueprintsForm() {
         },
       );
       if (response.ok) {
-        setRoots((current) =>
-          current.filter((root) => root.blueprintID !== id),
-        );
+        await revalidator.revalidate();
       } else {
         console.log("error");
       }
@@ -121,7 +100,9 @@ function BlueprintsForm() {
             setBlueprintName(event.currentTarget.value);
             setDuplicateError(false);
           }}
-          error={duplicateError ? "This blueprint is already in the plan" : undefined}
+          error={
+            duplicateError ? "This blueprint is already in the plan" : undefined
+          }
           w={430}
           maw="100%"
           mih={80}
@@ -167,4 +148,4 @@ function BlueprintsForm() {
   );
 }
 
-export default BlueprintsForm;
+export default BlueprintsArea;

@@ -21,7 +21,7 @@ public class BomController {
 
     // calculate the BOM for the current plan
     // TOOD: rename this endpoint
-    @GetMapping("/")
+    @GetMapping("/calculate")
     public BomResponse calculateBom(String planId) {
         // later the user will pass in their plan id (non-null), for now we will use a default
         return BomResponse.from(bomService.calculateBom());
