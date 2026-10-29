@@ -39,7 +39,7 @@ spring:
     init:
       mode: never
 
-# SQLite reference data; Java connection wiring will be added separately.
+# Read-only SQLite reference data, wired by industry.SdeDataSourceConfig.
 app:
   sde-db:
     jdbc-url: jdbc:sqlite:file:./src/main/resources/eve.db?mode=ro

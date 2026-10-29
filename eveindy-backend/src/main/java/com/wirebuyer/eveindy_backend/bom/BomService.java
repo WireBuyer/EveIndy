@@ -1,104 +1,100 @@
 package com.wirebuyer.eveindy_backend.bom;
 
-import com.wirebuyer.eveindy_backend.bom.domain.PrintMetadata;
+import com.wirebuyer.eveindy_backend.bom.domain.BomNode;
+import com.wirebuyer.eveindy_backend.bom.domain.BomResult;
+import com.wirebuyer.eveindy_backend.bom.domain.MaterialTotal;
 import com.wirebuyer.eveindy_backend.bom.model.PrintOverride;
-import com.wirebuyer.eveindy_backend.bom.model.ProductionPrint;
-import com.wirebuyer.eveindy_backend.bom.repo.IndustryRepository;
+import com.wirebuyer.eveindy_backend.industry.IndustryCatalog;
+import com.wirebuyer.eveindy_backend.industry.domain.MaterialInput;
+import com.wirebuyer.eveindy_backend.industry.domain.PrintMetadata;
+import com.wirebuyer.eveindy_backend.plan.PlanRepository;
+import com.wirebuyer.eveindy_backend.plan.entity.PlanEntity;
+import com.wirebuyer.eveindy_backend.plan.entity.RootPrintEntity;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
-import java.time.Duration;
 import java.util.*;
 
 @Service
 public class BomService {
 
-    private final Map<Integer, PrintMetadata> printMetadataForProduct;
-    private final Map<Integer, Map<Integer, List<MaterialInput>>> materialsForPrint;
-    private final BomInputHelper inputHelper;
+    private final IndustryCatalog industryCatalog;
+    private final PlanRepository planRepository;
 
-    public BomService(IndustryRepository industryRepository, BomInputHelper inputHelper) {
-        Map<Integer, PrintMetadata> productMetadata = new HashMap<>();
-        for (PrintMetadata metadata : inputHelper.getMetadataForPrint().values()) {
-            productMetadata.put(metadata.productID(), metadata);
-        }
-        this.printMetadataForProduct = Map.copyOf(productMetadata);
-
-        Map<Integer, Map<Integer, List<MaterialInput>>> materials = new HashMap<>();
-        for (MaterialInput input : industryRepository.loadMaterialInputs()) {
-            materials.computeIfAbsent(input.blueprintID(), id -> new HashMap<>())
-                    .computeIfAbsent(input.activityID(), id -> new ArrayList<>())
-                    .add(input);
-        }
-        materials.replaceAll((blueprintID, activities) -> {
-            activities.replaceAll((activityID, inputs) -> List.copyOf(inputs));
-            return Map.copyOf(activities);
-        });
-        this.materialsForPrint = Map.copyOf(materials);
-        this.inputHelper = inputHelper;
+    public BomService(IndustryCatalog industryCatalog, PlanRepository planRepository) {
+        this.planRepository = planRepository;
+        this.industryCatalog = industryCatalog;
     }
 
-    public BomResult calculateBom() {
-        // got the plan id from the user
-        // get the plan info from the database
-        // pull the plan data out like the list of root prints (simulated below)
-        List<ProductionPrint> productionPrints = List.of(
-//                new ProductionPrint(inputHelper.typeIDFromName("Vexor Blueprint"), 0, 0, 1, 1),
-                new ProductionPrint(inputHelper.typeIDFromName("Raven Blueprint"), 0, 0, 1, 1)
-        );
-
+    @Transactional(readOnly = true)
+    public BomResult calculateBom(long dbId, UUID planId) {
+        // load the plan only if it belongs to the current user
+        PlanEntity planEntity = planRepository.findByIdAndUser_Id(planId, dbId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Plan not found"));
+        List<RootPrintEntity> rootPrints = planEntity.getRootPrints();
         // use the buyProductTypeIDs to prevent recursion of those marked ids
         Set<Integer> buyProductTypeIDs = Set.of(
-                inputHelper.typeIDFromName("Nitrogen Fuel Block"),
-                inputHelper.typeIDFromName("Hydrogen Fuel Block"),
-                inputHelper.typeIDFromName("Helium Fuel Block"),
-                inputHelper.typeIDFromName("Oxygen Fuel Block")
-        );
-
+                industryCatalog.typeIDFromName("Nitrogen Fuel Block"),
+                industryCatalog.typeIDFromName("Hydrogen Fuel Block"),
+                industryCatalog.typeIDFromName("Helium Fuel Block"),
+                industryCatalog.typeIDFromName("Oxygen Fuel Block"));
         List<PrintOverride> overrides = List.of(
-//                new PrintOverride(inputHelper.typeIDFromName("Life Support Backup Unit Blueprint"), 7, 0, 1),
-//                new PrintOverride(inputHelper.typeIDFromName("Capital Jump Drive Blueprint"), 10, 0, 1),
-//                new PrintOverride(inputHelper.typeIDFromName("Auto-Integrity Preservation Seal Blueprint"), 10, 0, 1)
+//                new PrintOverride(industryCatalog.typeIDFromName("Life Support Backup Unit Blueprint"), 7, 0, 1),
+//                new PrintOverride(industryCatalog.typeIDFromName("Capital Jump Drive Blueprint"), 10, 0, 1),
+//                new PrintOverride(industryCatalog.typeIDFromName("Auto-Integrity Preservation Seal Blueprint"), 10, 0, 1)
         );
+        // get the child print overrides
         Map<Integer, PrintOverride> printOverrides = new LinkedHashMap<>();
         for (PrintOverride override : overrides) {
             printOverrides.put(override.blueprintID(), override);
         }
 
-        Map<Integer, Integer> depths = validateAndGetDepths(productionPrints);
+        // get the depth of each print
+        Map<Integer, Integer> depths = validateAndGetDepths(rootPrints);
 
         Map<Integer, MaterialTotal> materialTotals = new LinkedHashMap<>();
         Map<Integer, List<BomNode>> builds = new LinkedHashMap<>();
         List<MaterialTotal> shoppingList = new ArrayList<>();
-        for (ProductionPrint productionPrint : productionPrints) {
-            PrintMetadata metadata = inputHelper.getMetadataForPrint().get(productionPrint.blueprintID());
+        // calculate root builds and accumulate their material requirements
+        for (RootPrintEntity rootPrint : rootPrints) {
+            // reject roots whose blueprints are missing from the catalog
+            PrintMetadata metadata = industryCatalog.getPrintMetadata(rootPrint.getBlueprintID());
             if (metadata == null) {
-                throw new IllegalArgumentException(
-                        "Unknown production blueprint ID: " + productionPrint.blueprintID());
+                throw new IllegalArgumentException("Unknown production blueprint ID: " + rootPrint.getBlueprintID());
             }
 
-            long runs = productionPrint.runs();
-            int prints = productionPrint.prints();
+            long runs = rootPrint.getRuns();
+            int prints = rootPrint.getPrints();
             long requiredQuantity = runs * prints * metadata.outputPerRun();
-            BomNode node = calculateBuild(metadata, productionPrint.me(), productionPrint.te(), runs,
-                    prints, requiredQuantity, materialTotals);
+            BomNode node = calculateBuild(
+                    metadata, rootPrint.getMe(), rootPrint.getTe(),
+                    runs, prints, requiredQuantity, materialTotals);
+            // place root builds at depth zero
             builds.computeIfAbsent(0, depth -> new ArrayList<>()).add(node);
         }
 
-        for (Map.Entry<Integer, Integer> entry : depths.entrySet().stream()
-                .sorted(Map.Entry.<Integer, Integer>comparingByValue()
-                        .thenComparing(Map.Entry.comparingByKey()))
-                .toList()) {
+        // process parents before children so their material requirements accumulate first
+        var depthOrder = Map.Entry.<Integer, Integer>comparingByValue()
+                .thenComparing(Map.Entry.comparingByKey());
+        var orderedMaterials = depths.entrySet().stream()
+                .sorted(depthOrder)
+                .toList();
+        for (Map.Entry<Integer, Integer> entry : orderedMaterials) {
             MaterialTotal materialTotal = materialTotals.get(entry.getKey());
+            // skip materials with no accumulated demand
             if (materialTotal == null || materialTotal.quantity() <= 0) {
                 continue;
             }
 
+            // buy selected materials without expanding their production inputs
             if (buyProductTypeIDs.contains(entry.getKey())) {
                 shoppingList.add(materialTotal);
                 continue;
             }
-
-            PrintMetadata metadata = printMetadataForProduct.get(entry.getKey());
+            // buy materials that have no production recipe
+            PrintMetadata metadata = industryCatalog.getPrintMetadataForProduct(entry.getKey());
             if (metadata == null) {
                 shoppingList.add(materialTotal);
                 continue;
@@ -108,37 +104,40 @@ public class BomService {
             int me = 0;
             int te = 0;
             int prints = 1;
+            // apply child print overrides when provided
             PrintOverride override = printOverrides.get(metadata.blueprintID());
             if (override != null) {
                 me = override.me();
                 te = override.te();
                 prints = override.prints();
             }
+            // round up runs per print to cover the combined material demand
             long runs = Math.ceilDiv(requiredQuantity, prints * metadata.outputPerRun());
-            BomNode node = calculateBuild(metadata, me, te, runs, prints,
-                    requiredQuantity, materialTotals);
+            // calculate the child build and accumulate its own material requirements
+            BomNode node = calculateBuild(metadata, me, te, runs, prints, requiredQuantity, materialTotals);
+            // group the child build by its maximum dependency depth
             builds.computeIfAbsent(entry.getValue(), depth -> new ArrayList<>()).add(node);
         }
-        printBuilds(builds);
-        printShoppingList(shoppingList);
+        // return the grouped builds and all materials that need to be bought
         return new BomResult(builds, shoppingList);
     }
 
-    private BomNode calculateBuild(PrintMetadata metadata, int me, int te, long runs, int prints,
-                                   long requiredQuantity, Map<Integer, MaterialTotal> materialTotals) {
+    private BomNode calculateBuild(
+            PrintMetadata metadata,
+            int me, int te,
+            long runs, int prints,
+            long requiredQuantity,
+            Map<Integer, MaterialTotal> materialTotals) {
         long materialPercent = metadata.activityID() == 1 ? 100L - me : 100L;
-        List<MaterialInput> inputs = materialsForPrint
-                .getOrDefault(metadata.blueprintID(), Map.of())
-                .getOrDefault(metadata.activityID(), List.of());
+        List<MaterialInput> inputs = industryCatalog.getMaterialInputs(metadata.blueprintID(), metadata.activityID());
 
         for (MaterialInput input : inputs) {
-            long inputPerPrint = Math.ceilDiv(
-                    runs * Math.max(100L, input.baseQuantity() * materialPercent), 100L);
+            long inputPerPrint = Math.ceilDiv(runs * Math.max(100L, input.baseQuantity() * materialPercent), 100L);
             long quantity = inputPerPrint * prints;
             materialTotals.merge(input.materialTypeID(),
                     new MaterialTotal(input.materialTypeID(), input.materialName(), input.groupID(), quantity),
-                    (existing, added) -> new MaterialTotal(existing.materialTypeID(),
-                            existing.materialName(), existing.groupID(), existing.quantity() + added.quantity()));
+                    MaterialTotal::add
+            );
         }
 
         long producedQuantity = runs * prints * metadata.outputPerRun();
@@ -147,72 +146,23 @@ public class BomService {
     }
 
     private long calculateTime(PrintMetadata metadata, int te, long runs) {
-        long timePercent = metadata.activityID() == 1
-                ? 100L - te
-                : 100L;
+        int industryLevel = 5;
+        boolean manufacturing = metadata.activityID() == 1;
+        double timeFactor = manufacturing ? 1.0 - te / 100.0 : 1.0;
+        double skillFactor = manufacturing ? 1.0 - 0.04 * industryLevel : 1.0;
 
-        return Math.ceilDiv(
-                runs * metadata.activityTime() * timePercent,
-                100L);
+        return (long) Math.ceil(runs * metadata.activityTime() * timeFactor * skillFactor);
     }
 
-    private void printBuilds(Map<Integer, List<BomNode>> builds) {
-        int nameWidth = Math.max("Product".length(), builds.values().stream()
-                .flatMap(List::stream)
-                .mapToInt(node -> node.metadata().productName().length())
-                .max().orElse(0));
-
-        for (Map.Entry<Integer, List<BomNode>> entry : builds.entrySet()) {
-            System.out.println("----- depth " + entry.getKey() + " -----");
-            for (BomNode node : entry.getValue()) {
-                Duration duration = Duration.ofSeconds(node.timePerPrint());
-                // Display duration years as 365 days.
-                long years = duration.toDays() / 365;
-                long days = duration.toDays() % 365;
-                StringJoiner formattedTime = new StringJoiner(" ");
-                if (years > 0) {
-                    formattedTime.add(years + "y");
-                }
-                if (days > 0) {
-                    formattedTime.add(days + "d");
-                }
-                if (duration.toHoursPart() > 0) {
-                    formattedTime.add(duration.toHoursPart() + "h");
-                }
-                if (duration.toMinutesPart() > 0) {
-                    formattedTime.add(duration.toMinutesPart() + "m");
-                }
-                if (duration.toSecondsPart() > 0) {
-                    formattedTime.add(duration.toSecondsPart() + "s");
-                }
-                System.out.printf(Locale.US, "%-" + nameWidth + "s  %,12d  %12s%n",
-                        node.metadata().productName(), node.requiredQuantity(), formattedTime);
-            }
-        }
-    }
-
-    private void printShoppingList(List<MaterialTotal> shoppingList) {
-        int nameWidth = Math.max("Material".length(), shoppingList.stream()
-                .mapToInt(material -> material.materialName().length())
-                .max().orElse(0));
-
-        System.out.println("----- shopping list -----");
-        for (MaterialTotal material : shoppingList) {
-            System.out.printf(Locale.US, "%-" + nameWidth + "s  %,12d%n",
-                    material.materialName(), material.quantity());
-        }
-    }
-
-    public Map<Integer, Integer> validateAndGetDepths(List<ProductionPrint> productionPrints) {
+    public Map<Integer, Integer> validateAndGetDepths(List<RootPrintEntity> rootPrints) {
         Map<Integer, Integer> depths = new HashMap<>();
         Set<Integer> selectedProducts = new HashSet<>();
         Set<Integer> usedChildren = new HashSet<>();
 
-        for (ProductionPrint productionPrint : productionPrints) {
-            PrintMetadata metadata = inputHelper.getMetadataForPrint().get(productionPrint.blueprintID());
+        for (RootPrintEntity rootPrint : rootPrints) {
+            PrintMetadata metadata = industryCatalog.getPrintMetadata(rootPrint.getBlueprintID());
             if (metadata == null) {
-                throw new IllegalArgumentException(
-                        "Unknown production blueprint ID: " + productionPrint.blueprintID());
+                throw new IllegalArgumentException("Unknown production blueprint ID: " + rootPrint.getBlueprintID());
             }
 
             Set<Integer> descendants = new HashSet<>();
@@ -221,19 +171,22 @@ public class BomService {
             accumulateMaterials(metadata, 0, descendants, rootDepths, activePrints);
 
             if (selectedProducts.contains(metadata.productID())) {
-                throw new IllegalArgumentException(metadata.blueprintName()
-                        + " cannot be selected because " + metadata.productName() + " is already selected.");
+                throw new IllegalArgumentException(
+                        metadata.blueprintName() + " cannot be selected because "
+                                + metadata.productName() + " is already selected.");
             }
             if (usedChildren.contains(metadata.productID())) {
-                throw new IllegalArgumentException(metadata.blueprintName()
-                        + " cannot be selected because " + metadata.productName()
-                        + " is already required by another selection.");
+                throw new IllegalArgumentException(
+                        metadata.blueprintName() + " cannot be selected because "
+                                + metadata.productName() + " is already required by another selection.");
             }
             for (int selectedProduct : selectedProducts) {
                 if (descendants.contains(selectedProduct)) {
-                    throw new IllegalArgumentException(metadata.blueprintName()
-                            + " cannot be selected because it requires an existing root: "
-                            + printMetadataForProduct.get(selectedProduct).productName() + ".");
+                    String selectedProductName = industryCatalog.getPrintMetadataForProduct(selectedProduct)
+                            .productName();
+                    throw new IllegalArgumentException(
+                            metadata.blueprintName() + " cannot be selected because it requires an existing root: "
+                                    + selectedProductName + ".");
                 }
             }
 
@@ -244,12 +197,14 @@ public class BomService {
         return depths;
     }
 
-    private void accumulateMaterials(PrintMetadata metadata, int depth, Set<Integer> descendants,
-                                     Map<Integer, Integer> depths, Set<Integer> activePrints) {
+    private void accumulateMaterials(
+            PrintMetadata metadata,
+            int depth,
+            Set<Integer> descendants,
+            Map<Integer, Integer> depths,
+            Set<Integer> activePrints) {
         activePrints.add(metadata.blueprintID());
-        List<MaterialInput> inputs = materialsForPrint
-                .getOrDefault(metadata.blueprintID(), Map.of())
-                .getOrDefault(metadata.activityID(), List.of());
+        List<MaterialInput> inputs = industryCatalog.getMaterialInputs(metadata.blueprintID(), metadata.activityID());
 
         for (MaterialInput input : inputs) {
             int productID = input.materialTypeID();
@@ -257,7 +212,7 @@ public class BomService {
             descendants.add(productID);
             depths.merge(productID, materialDepth, Math::max);
 
-            PrintMetadata childMetadata = printMetadataForProduct.get(productID);
+            PrintMetadata childMetadata = industryCatalog.getPrintMetadataForProduct(productID);
             if (childMetadata == null || activePrints.contains(childMetadata.blueprintID())) {
                 continue;
             }

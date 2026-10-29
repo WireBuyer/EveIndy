@@ -1,6 +1,10 @@
 package com.wirebuyer.eveindy_backend.plan;
 
 import com.wirebuyer.eveindy_backend.EveindyBackendApplication;
+import com.wirebuyer.eveindy_backend.bom.domain.BomNode;
+import com.wirebuyer.eveindy_backend.bom.domain.BomResult;
+import com.wirebuyer.eveindy_backend.bom.BomService;
+import com.wirebuyer.eveindy_backend.plan.dto.UpdateRootPrintRequest;
 import com.wirebuyer.eveindy_backend.plan.entity.PlanEntity;
 import com.wirebuyer.eveindy_backend.security.EveOAuth2User;
 import com.wirebuyer.eveindy_backend.security.EveUserService;
@@ -82,6 +86,8 @@ class PlanIntegrationTests {
     @Autowired
     PlanService service;
     @Autowired
+    BomService bomService;
+    @Autowired
     PlanRepository plans;
     @Autowired
     EveUserRepository users;
@@ -103,6 +109,45 @@ class PlanIntegrationTests {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(1)))
                 .andExpect(jsonPath("$[0].id").value(ownPlan.getId().toString()));
+    }
+
+    @Test
+    void calculatesBomFromPersistedRootsAndTheirSettings() {
+        PlanEntity plan = createPlan("Production", null);
+        long userId = owner(USER_ID).getId();
+        var vexor = service.addRootPrint(userId, plan.getId(), "Vexor Blueprint");
+        var raven = service.addRootPrint(userId, plan.getId(), "Raven Blueprint");
+        service.updateRootPrint(userId, plan.getId(), vexor.blueprintID(),
+                new UpdateRootPrintRequest(vexor.blueprintID(), 10, 20, 3, 2));
+
+        BomResult result = bomService.calculateBom(userId, plan.getId());
+
+        assertThat(result.builds().get(0)).hasSize(2);
+        BomNode vexorBuild = result.builds().get(0).stream()
+                .filter(node -> node.metadata().blueprintID() == vexor.blueprintID())
+                .findFirst().orElseThrow();
+        assertThat(vexorBuild.me()).isEqualTo(10);
+        assertThat(vexorBuild.te()).isEqualTo(20);
+        assertThat(vexorBuild.runs()).isEqualTo(3);
+        assertThat(vexorBuild.prints()).isEqualTo(2);
+        assertThat(vexorBuild.requiredQuantity()).isEqualTo(6);
+        assertThat(vexorBuild.producedQuantity()).isEqualTo(6);
+        assertThat(result.builds().get(0))
+                .anySatisfy(node -> {
+                    assertThat(node.metadata().blueprintID()).isEqualTo(raven.blueprintID());
+                    assertThat(node.requiredQuantity()).isEqualTo(1);
+                });
+        assertThat(result.shoppingList()).isNotEmpty();
+    }
+
+    @Test
+    void calculatesEmptyBomForPlanWithoutRoots() {
+        PlanEntity plan = createPlan("Empty", null);
+
+        BomResult result = bomService.calculateBom(owner(USER_ID).getId(), plan.getId());
+
+        assertThat(result.builds()).isEmpty();
+        assertThat(result.shoppingList()).isEmpty();
     }
 
     @Test

@@ -1,4 +1,4 @@
-package com.wirebuyer.eveindy_backend.bom.domain;
+package com.wirebuyer.eveindy_backend.industry.domain;
 
 public record PrintMetadata(
         int blueprintID,

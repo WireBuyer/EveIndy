@@ -1,9 +1,9 @@
-package com.wirebuyer.eveindy_backend.bom.model;
+package com.wirebuyer.eveindy_backend.plan.dto;
 
-// Root prints with settings, including runs 
-public record ProductionPrint(int blueprintID, int me, int te, int runs, int prints) {
+// Validated settings submitted when updating a root print.
+public record UpdateRootPrintRequest(int blueprintID, int me, int te, int runs, int prints) {
 
-    public ProductionPrint {
+    public UpdateRootPrintRequest {
         if (me < 0 || me > 10) {
             throw new IllegalArgumentException("Material efficiency must be between 0 and 10 inclusive");
         }

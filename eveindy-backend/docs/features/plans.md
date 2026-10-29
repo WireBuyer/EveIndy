@@ -81,11 +81,11 @@ Raven Blueprint
 ```
 
 The service trims the name and resolves it using the existing name-to-type-ID
-map through the injected `BomInputHelper.typeIDFromName`. Unknown names
+map through the injected `IndustryCatalog.typeIDFromName`. Unknown names
 return `400`.
 The resolved numeric blueprint ID is stored with ME 0, TE 0, 1 run, and 1 print.
 
-Root PUT continues to use the existing ID-based `ProductionPrint` record:
+Root PUT accepts the ID-based `UpdateRootPrintRequest` record from `plan.dto`:
 
 ```json
 { "blueprintID": 999, "me": 0, "te": 0, "runs": 1, "prints": 1 }

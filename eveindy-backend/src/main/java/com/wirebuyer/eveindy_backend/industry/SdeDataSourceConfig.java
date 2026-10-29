@@ -1,4 +1,4 @@
-package com.wirebuyer.eveindy_backend.bom;
+package com.wirebuyer.eveindy_backend.industry;
 
 import com.zaxxer.hikari.HikariDataSource;
 import org.springframework.beans.factory.annotation.Qualifier;

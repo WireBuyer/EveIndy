@@ -1,7 +1,7 @@
 package com.wirebuyer.eveindy_backend.bom.dto;
 
-import com.wirebuyer.eveindy_backend.bom.BomNode;
-import com.wirebuyer.eveindy_backend.bom.domain.PrintMetadata;
+import com.wirebuyer.eveindy_backend.bom.domain.BomNode;
+import com.wirebuyer.eveindy_backend.industry.domain.PrintMetadata;
 
 // Calculated build fields exposed to the frontend.
 public record BomNodeDto(

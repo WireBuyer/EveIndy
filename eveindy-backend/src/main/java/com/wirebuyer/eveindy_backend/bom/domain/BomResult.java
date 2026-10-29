@@ -1,4 +1,4 @@
-package com.wirebuyer.eveindy_backend.bom;
+package com.wirebuyer.eveindy_backend.bom.domain;
 
 import java.util.List;
 import java.util.Map;

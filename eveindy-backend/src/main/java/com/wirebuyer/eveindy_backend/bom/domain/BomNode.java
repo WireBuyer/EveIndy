@@ -1,8 +1,7 @@
-package com.wirebuyer.eveindy_backend.bom;
+package com.wirebuyer.eveindy_backend.bom.domain;
 
-import com.wirebuyer.eveindy_backend.bom.domain.PrintMetadata;
+import com.wirebuyer.eveindy_backend.industry.domain.PrintMetadata;
 
-// Calculated build with its effective settings and quantities.
 public record BomNode(
         PrintMetadata metadata,
         int me,

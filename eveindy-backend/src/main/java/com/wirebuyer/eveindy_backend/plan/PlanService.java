@@ -1,12 +1,12 @@
 package com.wirebuyer.eveindy_backend.plan;
 
-import com.wirebuyer.eveindy_backend.bom.BomInputHelper;
 import com.wirebuyer.eveindy_backend.bom.BomService;
-import com.wirebuyer.eveindy_backend.bom.domain.PrintMetadata;
-import com.wirebuyer.eveindy_backend.bom.model.ProductionPrint;
+import com.wirebuyer.eveindy_backend.industry.IndustryCatalog;
+import com.wirebuyer.eveindy_backend.industry.domain.PrintMetadata;
 import com.wirebuyer.eveindy_backend.plan.dto.PlanListDto;
 import com.wirebuyer.eveindy_backend.plan.dto.PlanResponse;
 import com.wirebuyer.eveindy_backend.plan.dto.RootPrintDto;
+import com.wirebuyer.eveindy_backend.plan.dto.UpdateRootPrintRequest;
 import com.wirebuyer.eveindy_backend.plan.entity.PlanEntity;
 import com.wirebuyer.eveindy_backend.plan.entity.RootPrintEntity;
 import com.wirebuyer.eveindy_backend.security.repo.EveUserRepository;
@@ -19,6 +19,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
+// TODO: remove the http exceptions being used here and make custom ones
+
 @Service
 // sets the default transaction behavior to read only
 @Transactional(readOnly = true)
@@ -28,16 +30,16 @@ public class PlanService {
     private final RootPrintRepository rootPrintRepository;
     private final EveUserRepository eveUserRepository;
     private final BomService bomService;
-    private final BomInputHelper inputHelper;
+    private final IndustryCatalog industryCatalog;
 
     public PlanService(PlanRepository planRepository, RootPrintRepository rootPrintRepository,
                        EveUserRepository eveUserRepository,
-                       BomService bomService, BomInputHelper inputHelper) {
+                       BomService bomService, IndustryCatalog industryCatalog) {
         this.planRepository = planRepository;
         this.rootPrintRepository = rootPrintRepository;
         this.eveUserRepository = eveUserRepository;
         this.bomService = bomService;
-        this.inputHelper = inputHelper;
+        this.industryCatalog = industryCatalog;
     }
 
     // follows the default transaction behavior
@@ -59,7 +61,7 @@ public class PlanService {
         PlanEntity plan = findOwnedPlan(userId, planId);
         List<RootPrintDto> roots = new ArrayList<>();
         for (RootPrintEntity root : plan.getRootPrints()) {
-            PrintMetadata metadata = inputHelper.getMetadataForPrint().get(root.getBlueprintID());
+            PrintMetadata metadata = industryCatalog.getPrintMetadata(root.getBlueprintID());
             if (metadata == null) {
                 throw new IllegalStateException("Missing print metadata for blueprint ID: " + root.getBlueprintID());
             }
@@ -75,7 +77,7 @@ public class PlanService {
         PlanEntity plan = findOwnedPlan(userId, planId);
         plan.setName(name.strip());
         plan.setDescription(description);
-        return planRepository.save(plan);
+        return plan;
     }
 
     @Transactional
@@ -89,26 +91,30 @@ public class PlanService {
         PlanEntity plan = planRepository.findLockedByIdAndUser_Id(planId, userId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Plan not found"));
 
-        ProductionPrint input;
+        int blueprintID;
         try {
-            input = new ProductionPrint(inputHelper.typeIDFromName(blueprintName.strip()), 0, 0, 1, 1);
+            blueprintID = industryCatalog.typeIDFromName(blueprintName.strip());
         } catch (IllegalArgumentException exception) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, exception.getMessage(), exception);
         }
 
         // check for duplicates
         if (plan.getRootPrints().stream()
-                .anyMatch(root -> root.getBlueprintID() == input.blueprintID())) {
+                .anyMatch(root -> root.getBlueprintID() == blueprintID)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Blueprint already exists in this plan");
         }
 
-        // populate a list of all existing root prints, add the new one, then validate
-        List<ProductionPrint> roots = new ArrayList<>();
-        for (RootPrintEntity root : plan.getRootPrints()) {
-            roots.add(new ProductionPrint(root.getBlueprintID(), root.getMe(), root.getTe(),
-                    root.getRuns(), root.getPrints()));
-        }
-        roots.add(input);
+        RootPrintEntity root = new RootPrintEntity();
+        root.setPlan(plan);
+        root.setBlueprintID(blueprintID);
+        root.setMe(0);
+        root.setTe(0);
+        root.setRuns(1);
+        root.setPrints(1);
+
+        // Validate the existing roots together with the new root before saving it.
+        List<RootPrintEntity> roots = new ArrayList<>(plan.getRootPrints());
+        roots.add(root);
         try {
             bomService.validateAndGetDepths(roots);
         } catch (IllegalArgumentException exception) {
@@ -116,21 +122,14 @@ public class PlanService {
         }
 
         // save if all checks passed
-        RootPrintEntity root = new RootPrintEntity();
-        root.setPlan(plan);
-        root.setBlueprintID(input.blueprintID());
-        root.setMe(input.me());
-        root.setTe(input.te());
-        root.setRuns(input.runs());
-        root.setPrints(input.prints());
         plan.getRootPrints().add(root);
-        String name = inputHelper.getMetadataForPrint().get(root.getBlueprintID()).blueprintName();
+        String name = industryCatalog.getPrintMetadata(root.getBlueprintID()).blueprintName();
         return new RootPrintDto(root.getBlueprintID(), name,
                 root.getMe(), root.getTe(), root.getRuns(), root.getPrints());
     }
 
     @Transactional
-    public RootPrintEntity updateRootPrint(long userId, UUID planId, int rootId, ProductionPrint input) {
+    public RootPrintEntity updateRootPrint(long userId, UUID planId, int rootId, UpdateRootPrintRequest input) {
         findOwnedPlan(userId, planId);
         RootPrintEntity root = rootPrintRepository.findByPlan_IdAndBlueprintID(planId, rootId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Root print not found"));

@@ -1,9 +1,9 @@
 package com.wirebuyer.eveindy_backend.plan;
 
-import com.wirebuyer.eveindy_backend.bom.model.ProductionPrint;
 import com.wirebuyer.eveindy_backend.plan.dto.PlanListDto;
 import com.wirebuyer.eveindy_backend.plan.dto.PlanResponse;
 import com.wirebuyer.eveindy_backend.plan.dto.RootPrintDto;
+import com.wirebuyer.eveindy_backend.plan.dto.UpdateRootPrintRequest;
 import com.wirebuyer.eveindy_backend.plan.entity.PlanEntity;
 import com.wirebuyer.eveindy_backend.plan.entity.RootPrintEntity;
 import com.wirebuyer.eveindy_backend.security.EveOAuth2User;
@@ -72,7 +72,7 @@ public class PlanController {
     @PutMapping("/{planId}/root-prints/{rootId}")
     public RootPrintEntity updateRootPrint(@AuthenticationPrincipal EveOAuth2User principal,
                                            @PathVariable UUID planId, @PathVariable int rootId,
-                                           @RequestBody ProductionPrint input) {
+                                           @RequestBody UpdateRootPrintRequest input) {
         return planService.updateRootPrint(userId(principal), planId, rootId, input);
     }
 

@@ -1,4 +1,4 @@
-package com.wirebuyer.eveindy_backend.bom;
+package com.wirebuyer.eveindy_backend.industry.domain;
 
 public record MaterialInput(
         int blueprintID,

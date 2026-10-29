@@ -1,7 +1,7 @@
-package com.wirebuyer.eveindy_backend.bom.repo;
+package com.wirebuyer.eveindy_backend.industry.repo;
 
-import com.wirebuyer.eveindy_backend.bom.MaterialInput;
-import com.wirebuyer.eveindy_backend.bom.domain.PrintMetadata;
+import com.wirebuyer.eveindy_backend.industry.domain.MaterialInput;
+import com.wirebuyer.eveindy_backend.industry.domain.PrintMetadata;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;

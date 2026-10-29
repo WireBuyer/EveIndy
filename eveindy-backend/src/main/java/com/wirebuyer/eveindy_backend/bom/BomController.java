@@ -1,8 +1,14 @@
 package com.wirebuyer.eveindy_backend.bom;
 
-import com.wirebuyer.eveindy_backend.bom.dto.BomResponse;
-import com.wirebuyer.eveindy_backend.bom.model.ProductionPrint;
-import org.springframework.web.bind.annotation.*;
+import com.wirebuyer.eveindy_backend.bom.dto.BomResultDto;
+import com.wirebuyer.eveindy_backend.security.EveOAuth2User;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api")
@@ -13,17 +19,12 @@ public class BomController {
         this.bomService = bomService;
     }
 
-    // TODO: add a list of new prints to the current plan
-    @PostMapping("/add-print")
-    public void addPrint(String planId, @RequestBody ProductionPrint productionPrint) {
-//        bomService.addPrint(productionPrint);
-    }
-
     // calculate the BOM for the current plan
-    // TOOD: rename this endpoint
     @GetMapping("/calculate")
-    public BomResponse calculateBom(String planId) {
-        // later the user will pass in their plan id (non-null), for now we will use a default
-        return BomResponse.from(bomService.calculateBom());
+    public BomResultDto calculateBom(
+            @AuthenticationPrincipal EveOAuth2User principal,
+            @RequestParam UUID planId
+    ) {
+        return BomResultDto.from(bomService.calculateBom(principal.getDbId(), planId));
     }
 }
