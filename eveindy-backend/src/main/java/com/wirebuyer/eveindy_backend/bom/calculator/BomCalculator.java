@@ -3,10 +3,10 @@ package com.wirebuyer.eveindy_backend.bom.calculator;
 import com.wirebuyer.eveindy_backend.bom.domain.BomNode;
 import com.wirebuyer.eveindy_backend.bom.domain.BomResult;
 import com.wirebuyer.eveindy_backend.bom.domain.MaterialTotal;
-import com.wirebuyer.eveindy_backend.bom.model.PrintOverride;
 import com.wirebuyer.eveindy_backend.industry.IndustryCatalog;
 import com.wirebuyer.eveindy_backend.industry.domain.MaterialInput;
 import com.wirebuyer.eveindy_backend.industry.domain.PrintMetadata;
+import com.wirebuyer.eveindy_backend.plan.entity.ChildOverrideEntity;
 import com.wirebuyer.eveindy_backend.plan.entity.RootPrintEntity;
 import org.springframework.stereotype.Component;
 
@@ -25,7 +25,7 @@ public class BomCalculator {
             List<RootPrintEntity> rootPrints,
             Map<Integer, Integer> productDepths,
             Set<Integer> boughtProductIds,
-            Map<Integer, PrintOverride> printOverrides) {
+            Map<Integer, ChildOverrideEntity> childOverrides) {
         Map<Integer, MaterialTotal> materialTotals = new LinkedHashMap<>();
         Map<Integer, List<BomNode>> builds = new LinkedHashMap<>();
         List<MaterialTotal> shoppingList = new ArrayList<>();
@@ -77,11 +77,11 @@ public class BomCalculator {
             int te = 0;
             int prints = 1;
             // apply child print overrides when provided
-            PrintOverride override = printOverrides.get(metadata.blueprintID());
+            ChildOverrideEntity override = childOverrides.get(metadata.blueprintID());
             if (override != null) {
-                me = override.me();
-                te = override.te();
-                prints = override.prints();
+                me = override.getMe();
+                te = override.getTe();
+                prints = override.getPrints();
             }
             // round up runs per print to cover the combined material demand
             long runs = Math.ceilDiv(requiredQuantity, prints * metadata.outputPerRun());

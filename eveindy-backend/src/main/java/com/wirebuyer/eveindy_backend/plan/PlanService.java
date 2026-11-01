@@ -7,6 +7,7 @@ import com.wirebuyer.eveindy_backend.plan.dto.PlanDto;
 import com.wirebuyer.eveindy_backend.plan.dto.RootPrintDto;
 import com.wirebuyer.eveindy_backend.plan.entity.PlanEntity;
 import com.wirebuyer.eveindy_backend.plan.entity.RootPrintEntity;
+import com.wirebuyer.eveindy_backend.plan.repo.PlanRepository;
 import com.wirebuyer.eveindy_backend.security.repo.EveUserRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;

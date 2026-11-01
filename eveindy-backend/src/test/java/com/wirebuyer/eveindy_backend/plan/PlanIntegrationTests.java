@@ -4,8 +4,9 @@ import com.wirebuyer.eveindy_backend.EveindyBackendApplication;
 import com.wirebuyer.eveindy_backend.bom.domain.BomNode;
 import com.wirebuyer.eveindy_backend.bom.domain.BomResult;
 import com.wirebuyer.eveindy_backend.bom.BomService;
-import com.wirebuyer.eveindy_backend.plan.dto.UpdateRootPrintRequest;
+import com.wirebuyer.eveindy_backend.plan.dto.UpdatePrintOverridesRequest;
 import com.wirebuyer.eveindy_backend.plan.entity.PlanEntity;
+import com.wirebuyer.eveindy_backend.plan.repo.PlanRepository;
 import com.wirebuyer.eveindy_backend.security.EveOAuth2User;
 import com.wirebuyer.eveindy_backend.security.EveUserService;
 import com.wirebuyer.eveindy_backend.security.entity.EveUser;
@@ -88,6 +89,8 @@ class PlanIntegrationTests {
     @Autowired
     RootPrintService rootPrintService;
     @Autowired
+    PrintSettingsService printSettingsService;
+    @Autowired
     BomService bomService;
     @Autowired
     PlanRepository plans;
@@ -119,8 +122,9 @@ class PlanIntegrationTests {
         long userId = owner(USER_ID).getId();
         var vexor = rootPrintService.addRootPrint(userId, plan.getId(), "Vexor Blueprint");
         var raven = rootPrintService.addRootPrint(userId, plan.getId(), "Raven Blueprint");
-        rootPrintService.updateRootPrint(userId, plan.getId(), vexor.blueprintID(),
-                new UpdateRootPrintRequest(vexor.blueprintID(), 10, 20, 3, 2));
+        printSettingsService.updatePrintSettings(userId, plan.getId(), new UpdatePrintOverridesRequest(
+                List.of(new UpdatePrintOverridesRequest.RootUpdate(vexor.blueprintID(), 10, 20, 2, 3)),
+                List.of()));
 
         BomResult result = bomService.calculateBom(userId, plan.getId());
 

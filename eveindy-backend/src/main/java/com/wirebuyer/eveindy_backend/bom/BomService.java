@@ -2,11 +2,11 @@ package com.wirebuyer.eveindy_backend.bom;
 
 import com.wirebuyer.eveindy_backend.bom.calculator.BomCalculator;
 import com.wirebuyer.eveindy_backend.bom.domain.BomResult;
-import com.wirebuyer.eveindy_backend.bom.model.PrintOverride;
 import com.wirebuyer.eveindy_backend.industry.IndustryCatalog;
 import com.wirebuyer.eveindy_backend.industry.domain.PrintMetadata;
-import com.wirebuyer.eveindy_backend.plan.PlanRepository;
+import com.wirebuyer.eveindy_backend.plan.repo.PlanRepository;
 import com.wirebuyer.eveindy_backend.plan.entity.BuyPrintEntity;
+import com.wirebuyer.eveindy_backend.plan.entity.ChildOverrideEntity;
 import com.wirebuyer.eveindy_backend.plan.entity.PlanEntity;
 import com.wirebuyer.eveindy_backend.plan.entity.RootPrintEntity;
 import org.springframework.http.HttpStatus;
@@ -46,20 +46,15 @@ public class BomService {
                 .filter(Objects::nonNull)
                 .map(PrintMetadata::productID)
                 .collect(Collectors.toSet());
-        List<PrintOverride> overrides = List.of(
-//                new PrintOverride(industryCatalog.typeIDFromName("Life Support Backup Unit Blueprint"), 7, 0, 1),
-//                new PrintOverride(industryCatalog.typeIDFromName("Capital Jump Drive Blueprint"), 10, 0, 1),
-//                new PrintOverride(industryCatalog.typeIDFromName("Auto-Integrity Preservation Seal Blueprint"), 10, 0, 1)
-        );
         // get the child print overrides
-        Map<Integer, PrintOverride> printOverrides = new LinkedHashMap<>();
-        for (PrintOverride override : overrides) {
-            printOverrides.put(override.blueprintID(), override);
+        Map<Integer, ChildOverrideEntity> childOverrides = new LinkedHashMap<>();
+        for (ChildOverrideEntity child : planEntity.getChildOverrides()) {
+            childOverrides.put(child.getBlueprintID(), child);
         }
 
         // get the depth of each print
         Map<Integer, Integer> depths = bomTraversal.validateAndGetDepths(rootPrints);
 
-        return bomCalculator.calculate(rootPrints, depths, buyProductTypeIDs, printOverrides);
+        return bomCalculator.calculate(rootPrints, depths, buyProductTypeIDs, childOverrides);
     }
 }

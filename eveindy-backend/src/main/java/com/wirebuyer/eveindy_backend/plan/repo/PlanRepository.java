@@ -1,4 +1,4 @@
-package com.wirebuyer.eveindy_backend.plan;
+package com.wirebuyer.eveindy_backend.plan.repo;
 
 import com.wirebuyer.eveindy_backend.plan.entity.PlanEntity;
 import jakarta.persistence.LockModeType;

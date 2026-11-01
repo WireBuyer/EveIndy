@@ -47,6 +47,11 @@ public class PlanEntity {
             cascade = CascadeType.ALL, orphanRemoval = true)
     private List<BuyPrintEntity> buyPrints = new ArrayList<>();
 
+    @JsonIgnore
+    @OneToMany(mappedBy = "plan", fetch = FetchType.LAZY,
+            cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<ChildOverrideEntity> childOverrides = new ArrayList<>();
+
     public PlanEntity() {
     }
 
@@ -86,5 +91,9 @@ public class PlanEntity {
 
     public List<BuyPrintEntity> getBuyPrints() {
         return buyPrints;
+    }
+
+    public List<ChildOverrideEntity> getChildOverrides() {
+        return childOverrides;
     }
 }

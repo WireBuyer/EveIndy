@@ -8,6 +8,8 @@ import com.wirebuyer.eveindy_backend.plan.dto.UpdateBuyPrintsRequest;
 import com.wirebuyer.eveindy_backend.plan.entity.BuyPrintEntity;
 import com.wirebuyer.eveindy_backend.plan.entity.PlanEntity;
 import com.wirebuyer.eveindy_backend.plan.entity.RootPrintEntity;
+import com.wirebuyer.eveindy_backend.plan.repo.BuyPrintRepository;
+import com.wirebuyer.eveindy_backend.plan.repo.PlanRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -58,14 +60,15 @@ public class BuyPrintService {
     public void updateBuyPrints(long userId, UUID planId, UpdateBuyPrintsRequest input) {
         PlanEntity plan = findLockedOwnedPlan(userId, planId);
 
-        // check if an id exists in both buy and build
+        // check if an id is repeated in both buy and build
         Set<Integer> buyBlueprints = new HashSet<>(input.buy());
         Set<Integer> buildBlueprints = new HashSet<>(input.build());
         if (!Collections.disjoint(buyBlueprints, buildBlueprints)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "A blueprint cannot be marked both buy and build");
         }
-
+        
+        // check if all requested updates are valid ids in this plan
         Set<Integer> requestedBlueprints = new HashSet<>(buyBlueprints);
         requestedBlueprints.addAll(buildBlueprints);
         Map<Integer, BuyCandidate> candidates = getBuyCandidates(plan);
@@ -77,17 +80,31 @@ public class BuyPrintService {
         }
 
         // Validate the complete batch before making any changes through the repository.
-        List<BuyPrintEntity> existing = buyPrintRepository.findAllByPlan_Id(planId);
-        Set<Integer> boughtBlueprints = existing.stream()
-                .map(BuyPrintEntity::getBlueprintID)
-                .collect(Collectors.toSet());
-        List<BuyPrintEntity> additions = buyBlueprints.stream()
-                .filter(blueprintID -> !boughtBlueprints.contains(blueprintID))
-                .map(blueprintID -> new BuyPrintEntity(plan, blueprintID))
-                .toList();
+        // List<BuyPrintEntity> existing = buyPrintRepository.findAllByPlan_Id(planId);
+        // Set<Integer> boughtBlueprints = existing.stream()
+        //         .map(BuyPrintEntity::getBlueprintID)
+        //         .collect(Collectors.toSet());
+        // List<BuyPrintEntity> additions = buyBlueprints.stream()
+        //         .filter(blueprintID -> !boughtBlueprints.contains(blueprintID))
+        //         .map(blueprintID -> new BuyPrintEntity(plan, blueprintID))
+        //         .toList();
 
         if (!buildBlueprints.isEmpty()) {
             buyPrintRepository.deleteBlueprints(planId, buildBlueprints);
+        }
+        if (buyBlueprints.isEmpty()) {
+            return;
+        }
+
+        // remove ids for already existing buy print choices
+        for (BuyPrintEntity existing :
+                buyPrintRepository.findAllByPlan_IdAndBlueprintIDIn(planId, buyBlueprints)) {
+            buyBlueprints.remove(existing.getBlueprintID());
+        }
+        
+        List<BuyPrintEntity> additions = new ArrayList<>();
+        for (int blueprintID : buyBlueprints) {
+            additions.add(new BuyPrintEntity(plan, blueprintID));
         }
         buyPrintRepository.saveAll(additions);
     }

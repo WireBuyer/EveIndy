@@ -21,8 +21,12 @@ Assign profiles to a plan as separate manufacturing and reaction defaults. Withi
 
 - Roots: users adjust both runs per print and print count; each defaults to one.
 - Children: users adjust print count (default one); runs per print are calculated from aggregated demand and cannot be manually overridden.
+- Child ME, TE, and print counts come from the plan's persisted `child_prints`
+  settings, replacing the hardcoded override list. Missing rows use ME 0, TE 0,
+  and 1 print. Root and child settings can be saved together through the
+  [batch print-settings endpoint](plans.md#batch-print-settings).
 - Runs and print counts must be positive whole numbers. Every print for a given blueprint uses the same run count.
-- Root and child manufacturing settings support material efficiency (ME) and time efficiency (TE), defaulting to zero and clamped to 0–10 / 0–20 respectively.
+- Root and child manufacturing settings support material efficiency (ME) and time efficiency (TE), defaulting to zero and validated as 0–10 / even 0–20 respectively. Reaction ME/TE values are accepted but ignored during calculation.
 
 `runs` means runs per print; `prints` is the print count. To calculate runs for children:
 

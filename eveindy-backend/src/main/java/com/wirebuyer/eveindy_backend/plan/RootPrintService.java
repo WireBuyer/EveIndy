@@ -4,10 +4,13 @@ import com.wirebuyer.eveindy_backend.bom.BomTraversal;
 import com.wirebuyer.eveindy_backend.industry.IndustryCatalog;
 import com.wirebuyer.eveindy_backend.industry.domain.PrintMetadata;
 import com.wirebuyer.eveindy_backend.plan.dto.RootPrintDto;
-import com.wirebuyer.eveindy_backend.plan.dto.UpdateRootPrintRequest;
 import com.wirebuyer.eveindy_backend.plan.entity.BuyPrintEntity;
+import com.wirebuyer.eveindy_backend.plan.entity.ChildOverrideEntity;
 import com.wirebuyer.eveindy_backend.plan.entity.PlanEntity;
 import com.wirebuyer.eveindy_backend.plan.entity.RootPrintEntity;
+import com.wirebuyer.eveindy_backend.plan.repo.BuyPrintRepository;
+import com.wirebuyer.eveindy_backend.plan.repo.ChildOverrideRepository;
+import com.wirebuyer.eveindy_backend.plan.repo.PlanRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,17 +24,17 @@ import java.util.stream.Collectors;
 public class RootPrintService {
 
     private final PlanRepository planRepository;
-    private final RootPrintRepository rootPrintRepository;
     private final BuyPrintRepository buyPrintRepository;
+    private final ChildOverrideRepository childOverrideRepository;
     private final BomTraversal bomTraversal;
     private final IndustryCatalog industryCatalog;
 
-    public RootPrintService(PlanRepository planRepository, RootPrintRepository rootPrintRepository,
-                            BuyPrintRepository buyPrintRepository, BomTraversal bomTraversal,
-                            IndustryCatalog industryCatalog) {
+    public RootPrintService(PlanRepository planRepository, BuyPrintRepository buyPrintRepository,
+                            ChildOverrideRepository childOverrideRepository,
+                            BomTraversal bomTraversal, IndustryCatalog industryCatalog) {
         this.planRepository = planRepository;
-        this.rootPrintRepository = rootPrintRepository;
         this.buyPrintRepository = buyPrintRepository;
+        this.childOverrideRepository = childOverrideRepository;
         this.bomTraversal = bomTraversal;
         this.industryCatalog = industryCatalog;
     }
@@ -79,21 +82,6 @@ public class RootPrintService {
     }
 
     @Transactional
-    public RootPrintEntity updateRootPrint(long userId, UUID planId, int rootId, UpdateRootPrintRequest input) {
-        findLockedOwnedPlan(userId, planId);
-        RootPrintEntity root = rootPrintRepository.findByPlan_IdAndBlueprintID(planId, rootId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Root print not found"));
-        if (root.getBlueprintID() != input.blueprintID()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A root print's blueprint cannot be changed");
-        }
-        root.setMe(input.me());
-        root.setTe(input.te());
-        root.setRuns(input.runs());
-        root.setPrints(input.prints());
-        return root;
-    }
-
-    @Transactional
     public void deleteRootPrint(long userId, UUID planId, int rootId) {
         PlanEntity plan = findLockedOwnedPlan(userId, planId);
         boolean removed = plan.getRootPrints().removeIf(root -> root.getBlueprintID() == rootId);
@@ -116,9 +104,18 @@ public class RootPrintService {
                 .collect(Collectors.toSet());
 
         savedPrints.removeAll(usedPrints);
-        // batch delete the remaining prints from the db
+        // batch delete the buy print choices from the db
         if (!savedPrints.isEmpty()) {
             buyPrintRepository.deleteBlueprints(planId, savedPrints);
+        }
+
+        Set<Integer> savedChildOverrides = plan.getChildOverrides().stream()
+                .map(ChildOverrideEntity::getBlueprintID)
+                .collect(Collectors.toSet());
+        savedChildOverrides.removeAll(usedPrints);
+        // batch delete the child overrides from the db
+        if (!savedChildOverrides.isEmpty()) {
+            childOverrideRepository.deleteBlueprints(planId, savedChildOverrides);
         }
     }
 

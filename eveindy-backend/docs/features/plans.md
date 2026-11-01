@@ -65,11 +65,10 @@ Deleting a root does not delete its plan or user.
 The row UUID remains internal to JPA and is excluded from JSON. API operations identify roots
 using the plan ID and blueprint ID.
 
-| Method | Route                                     | Behavior                                      |
-| ------ | ----------------------------------------- | --------------------------------------------- |
-| POST   | `/api/plan/{planId}/root-prints`          | Add a root; `201` with the saved root.        |
-| PUT    | `/api/plan/{planId}/root-prints/{rootId}` | Replace modifiers; `200` with the saved root. |
-| DELETE | `/api/plan/{planId}/root-prints/{rootId}` | Delete the root; `204`.                       |
+| Method | Route                                     | Behavior                               |
+| ------ | ----------------------------------------- | -------------------------------------- |
+| POST   | `/api/plan/{planId}/root-prints`          | Add a root; `201` with the saved root. |
+| DELETE | `/api/plan/{planId}/root-prints/{rootId}` | Delete the root; `204`.                |
 
 `planId` is the plan UUID; `rootId` is the root's integer blueprint ID.
 
@@ -85,16 +84,9 @@ map through the injected `IndustryCatalog.typeIDFromName`. Unknown names
 return `400`.
 The resolved numeric blueprint ID is stored with ME 0, TE 0, 1 run, and 1 print.
 
-Root PUT accepts the ID-based `UpdateRootPrintRequest` record from `plan.dto`:
-
-```json
-{ "blueprintID": 999, "me": 0, "te": 0, "runs": 1, "prints": 1 }
-```
-
-Use an actual published manufacturing/reaction blueprint ID from the reference
-catalog. ME must be 0–10, TE must be even and 0–20, and runs and prints must be
-positive integers. A root's blueprint cannot change on PUT; its `blueprintID`
-must match the saved root. Remove and add a root to select a different blueprint.
+Update a root's production settings through the [batch print-settings endpoint](#batch-print-settings).
+For one root, send one entry in `roots` and an empty `children` list. Remove and
+add a root to select a different blueprint.
 
 Adding roots reuses the BOM's existing selection validation without calculating
 a BOM. Unknown blueprints, duplicate products, and parent/child root combinations
@@ -142,3 +134,38 @@ The write transaction locks the owned plan with `PESSIMISTIC_WRITE`, using the
 same lock as root additions, updates, and removals. Missing or foreign-owned
 plans return `404`; authentication and CSRF protection follow the other plan
 endpoints.
+
+## Batch print settings
+
+PATCH `/api/plan/{planId}/print-settings` updates root and child settings together
+and returns `204`. Both lists are required and may be empty. Each submitted row
+must include all its settings; rows omitted from the request remain unchanged.
+
+```json
+{
+  "roots": [{ "blueprintID": 123, "me": 8, "te": 10, "prints": 1, "runs": 5 }],
+  "children": [{ "blueprintID": 456, "me": 0, "te": 0, "prints": 2 }]
+}
+```
+
+Only roots have editable `runs`; a `runs` field supplied on a child is ignored.
+
+ME must be 0–10, TE must be even and 0–20, and print counts and root runs must be
+positive. Missing settings, invalid
+selections, and invalid efficiencies return `400`. All selections and efficiencies
+are validated before changes are applied.
+
+`PrintSettingsService` locks the owned plan in one transaction, using the same
+lock as buy edits and root changes. Compatible writes use the existing Hibernate JDBC batch size of 50.
+
+`child_prints` stores a generated UUID `id`, required `plan_id` and `blueprint_id`,
+and required `me`, `te`, and `prints` fields. `(plan_id, blueprint_id)` is unique.
+Deleting a plan deletes its child rows.
+
+Calculation reads the saved child settings through the plan collection. Without a saved row, the defaults are ME 0, TE 0, and 1 print.
+
+Removing a root reuses the complete recipe traversal to bulk-delete only child
+settings that are no longer reachable from any remaining root. Shared descendants
+remain saved; removing the last root clears all child settings. Buying components
+does not remove their settings or those of their descendants. Collections loaded
+before a bulk delete are not reused afterward in the transaction.

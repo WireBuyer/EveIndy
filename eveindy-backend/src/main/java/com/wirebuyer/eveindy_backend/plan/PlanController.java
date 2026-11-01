@@ -4,10 +4,9 @@ import com.wirebuyer.eveindy_backend.plan.dto.BuyOptionDto;
 import com.wirebuyer.eveindy_backend.plan.dto.PlanListDto;
 import com.wirebuyer.eveindy_backend.plan.dto.PlanDto;
 import com.wirebuyer.eveindy_backend.plan.dto.RootPrintDto;
-import com.wirebuyer.eveindy_backend.plan.dto.UpdateRootPrintRequest;
 import com.wirebuyer.eveindy_backend.plan.dto.UpdateBuyPrintsRequest;
+import com.wirebuyer.eveindy_backend.plan.dto.UpdatePrintOverridesRequest;
 import com.wirebuyer.eveindy_backend.plan.entity.PlanEntity;
-import com.wirebuyer.eveindy_backend.plan.entity.RootPrintEntity;
 import com.wirebuyer.eveindy_backend.security.EveOAuth2User;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -26,12 +25,14 @@ public class PlanController {
     private final PlanService planService;
     private final RootPrintService rootPrintService;
     private final BuyPrintService buyPrintService;
+    private final PrintSettingsService printSettingsService;
 
     public PlanController(PlanService planService, RootPrintService rootPrintService,
-                          BuyPrintService buyPrintService) {
+                          BuyPrintService buyPrintService, PrintSettingsService printSettingsService) {
         this.planService = planService;
         this.rootPrintService = rootPrintService;
         this.buyPrintService = buyPrintService;
+        this.printSettingsService = printSettingsService;
     }
 
     // List the authenticated user's plans.
@@ -83,20 +84,20 @@ public class PlanController {
         buyPrintService.updateBuyPrints(userId(principal), planId, input);
     }
 
+    @PatchMapping("/{planId}/print-settings")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void updatePrintSettings(@AuthenticationPrincipal EveOAuth2User principal,
+                                    @PathVariable UUID planId,
+                                    @Valid @RequestBody UpdatePrintOverridesRequest input) {
+        printSettingsService.updatePrintSettings(userId(principal), planId, input);
+    }
+
     // Add a root print by name to an owned plan.
     @PostMapping("/{planId}/root-prints")
     @ResponseStatus(HttpStatus.CREATED)
     public RootPrintDto addRootPrint(@AuthenticationPrincipal EveOAuth2User principal,
                                         @PathVariable UUID planId, @RequestBody String blueprintName) {
         return rootPrintService.addRootPrint(userId(principal), planId, blueprintName);
-    }
-
-    // Update a root print's ME, TE, runs, and print count.
-    @PutMapping("/{planId}/root-prints/{rootId}")
-    public RootPrintEntity updateRootPrint(@AuthenticationPrincipal EveOAuth2User principal,
-                                           @PathVariable UUID planId, @PathVariable int rootId,
-                                           @RequestBody UpdateRootPrintRequest input) {
-        return rootPrintService.updateRootPrint(userId(principal), planId, rootId, input);
     }
 
     // Remove a root print from an owned plan.
