@@ -1,12 +1,10 @@
 package com.wirebuyer.eveindy_backend.plan;
 
-import com.wirebuyer.eveindy_backend.bom.BomService;
 import com.wirebuyer.eveindy_backend.industry.IndustryCatalog;
 import com.wirebuyer.eveindy_backend.industry.domain.PrintMetadata;
 import com.wirebuyer.eveindy_backend.plan.dto.PlanListDto;
-import com.wirebuyer.eveindy_backend.plan.dto.PlanResponse;
+import com.wirebuyer.eveindy_backend.plan.dto.PlanDto;
 import com.wirebuyer.eveindy_backend.plan.dto.RootPrintDto;
-import com.wirebuyer.eveindy_backend.plan.dto.UpdateRootPrintRequest;
 import com.wirebuyer.eveindy_backend.plan.entity.PlanEntity;
 import com.wirebuyer.eveindy_backend.plan.entity.RootPrintEntity;
 import com.wirebuyer.eveindy_backend.security.repo.EveUserRepository;
@@ -27,18 +25,13 @@ import java.util.UUID;
 public class PlanService {
 
     private final PlanRepository planRepository;
-    private final RootPrintRepository rootPrintRepository;
     private final EveUserRepository eveUserRepository;
-    private final BomService bomService;
     private final IndustryCatalog industryCatalog;
 
-    public PlanService(PlanRepository planRepository, RootPrintRepository rootPrintRepository,
-                       EveUserRepository eveUserRepository,
-                       BomService bomService, IndustryCatalog industryCatalog) {
+    public PlanService(PlanRepository planRepository, EveUserRepository eveUserRepository,
+                       IndustryCatalog industryCatalog) {
         this.planRepository = planRepository;
-        this.rootPrintRepository = rootPrintRepository;
         this.eveUserRepository = eveUserRepository;
-        this.bomService = bomService;
         this.industryCatalog = industryCatalog;
     }
 
@@ -57,7 +50,7 @@ public class PlanService {
     }
 
     // get the plan and its metadata. turns the fields into dtos
-    public PlanResponse getPlan(long userId, UUID planId) {
+    public PlanDto getPlan(long userId, UUID planId) {
         PlanEntity plan = findOwnedPlan(userId, planId);
         List<RootPrintDto> roots = new ArrayList<>();
         for (RootPrintEntity root : plan.getRootPrints()) {
@@ -69,7 +62,7 @@ public class PlanService {
             roots.add(new RootPrintDto(root.getBlueprintID(), name,
                     root.getMe(), root.getTe(), root.getRuns(), root.getPrints()));
         }
-        return new PlanResponse(roots);
+        return new PlanDto(roots);
     }
 
     @Transactional
@@ -83,72 +76,6 @@ public class PlanService {
     @Transactional
     public void deletePlan(long userId, UUID planId) {
         planRepository.delete(findOwnedPlan(userId, planId));
-    }
-
-    @Transactional
-    public RootPrintDto addRootPrint(long userId, UUID planId, String blueprintName) {
-        // Lock the plan until commit so concurrent additions validate against the latest roots.
-        PlanEntity plan = planRepository.findLockedByIdAndUser_Id(planId, userId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Plan not found"));
-
-        int blueprintID;
-        try {
-            blueprintID = industryCatalog.typeIDFromName(blueprintName.strip());
-        } catch (IllegalArgumentException exception) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, exception.getMessage(), exception);
-        }
-
-        // check for duplicates
-        if (plan.getRootPrints().stream()
-                .anyMatch(root -> root.getBlueprintID() == blueprintID)) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Blueprint already exists in this plan");
-        }
-
-        RootPrintEntity root = new RootPrintEntity();
-        root.setPlan(plan);
-        root.setBlueprintID(blueprintID);
-        root.setMe(0);
-        root.setTe(0);
-        root.setRuns(1);
-        root.setPrints(1);
-
-        // Validate the existing roots together with the new root before saving it.
-        List<RootPrintEntity> roots = new ArrayList<>(plan.getRootPrints());
-        roots.add(root);
-        try {
-            bomService.validateAndGetDepths(roots);
-        } catch (IllegalArgumentException exception) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, exception.getMessage(), exception);
-        }
-
-        // save if all checks passed
-        plan.getRootPrints().add(root);
-        String name = industryCatalog.getPrintMetadata(root.getBlueprintID()).blueprintName();
-        return new RootPrintDto(root.getBlueprintID(), name,
-                root.getMe(), root.getTe(), root.getRuns(), root.getPrints());
-    }
-
-    @Transactional
-    public RootPrintEntity updateRootPrint(long userId, UUID planId, int rootId, UpdateRootPrintRequest input) {
-        findOwnedPlan(userId, planId);
-        RootPrintEntity root = rootPrintRepository.findByPlan_IdAndBlueprintID(planId, rootId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Root print not found"));
-        if (root.getBlueprintID() != input.blueprintID()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A root print's blueprint cannot be changed");
-        }
-        root.setMe(input.me());
-        root.setTe(input.te());
-        root.setRuns(input.runs());
-        root.setPrints(input.prints());
-        return root;
-    }
-
-    @Transactional
-    public void deleteRootPrint(long userId, UUID planId, int rootId) {
-        findOwnedPlan(userId, planId);
-        RootPrintEntity root = rootPrintRepository.findByPlan_IdAndBlueprintID(planId, rootId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Root print not found"));
-        rootPrintRepository.delete(root);
     }
 
     private PlanEntity findOwnedPlan(long userId, UUID planId) {

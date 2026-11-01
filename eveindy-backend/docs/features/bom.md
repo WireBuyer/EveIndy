@@ -10,6 +10,9 @@ Assign profiles to a plan as separate manufacturing and reaction defaults. Withi
 - Respects blueprint outputs when satisfying parent requirements. Example: two parents need 4 units each; output is 10 per run. With one print, plan one child run for the combined demand of 8.
 - Aggregate demand by product ID before calculating child builds. Assign each component its maximum depth across expanded paths (roots are depth 0); calculate from shallow to deep so parent demand accumulates first. Production dependencies are satisfied deepest first.
 - Build components with published manufacturing/reaction recipes. Buying a component stops its expansion in the tree so its materials needed are not calculated, otherwise they are accumulated downwards like normal.
+- Buy choices come from the selected plan's persisted `buy_prints` blueprint IDs.
+  There are no hardcoded fuel-block purchases. The calculator resolves the saved
+  blueprint IDs to product IDs through the catalog when calculating requirements.
 - Validate every new root before adding it. Reject new roots if it is a component (parent or child) of existing roots, at any depth. Check complete recipe trees, including descendants beneath bought components. Keep existing selections and reject the new addition if it fails the check. Shared components between otherwise unrelated roots are allowed.
   - Example: A Buzzard has a Heron as a build requirement - Heron added first blocks a Buzzard addition; Buzzard added first blocks a Heron addition.
   - Phoenix added first blocks a Genetic Safeguard Filter; Genetic Safeguard Filter added first blocks a Phoenix.

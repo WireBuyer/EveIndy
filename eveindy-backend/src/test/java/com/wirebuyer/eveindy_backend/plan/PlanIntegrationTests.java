@@ -86,6 +86,8 @@ class PlanIntegrationTests {
     @Autowired
     PlanService service;
     @Autowired
+    RootPrintService rootPrintService;
+    @Autowired
     BomService bomService;
     @Autowired
     PlanRepository plans;
@@ -115,9 +117,9 @@ class PlanIntegrationTests {
     void calculatesBomFromPersistedRootsAndTheirSettings() {
         PlanEntity plan = createPlan("Production", null);
         long userId = owner(USER_ID).getId();
-        var vexor = service.addRootPrint(userId, plan.getId(), "Vexor Blueprint");
-        var raven = service.addRootPrint(userId, plan.getId(), "Raven Blueprint");
-        service.updateRootPrint(userId, plan.getId(), vexor.blueprintID(),
+        var vexor = rootPrintService.addRootPrint(userId, plan.getId(), "Vexor Blueprint");
+        var raven = rootPrintService.addRootPrint(userId, plan.getId(), "Raven Blueprint");
+        rootPrintService.updateRootPrint(userId, plan.getId(), vexor.blueprintID(),
                 new UpdateRootPrintRequest(vexor.blueprintID(), 10, 20, 3, 2));
 
         BomResult result = bomService.calculateBom(userId, plan.getId());

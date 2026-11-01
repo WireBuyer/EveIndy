@@ -1,9 +1,11 @@
 package com.wirebuyer.eveindy_backend.plan;
 
+import com.wirebuyer.eveindy_backend.plan.dto.BuyOptionDto;
 import com.wirebuyer.eveindy_backend.plan.dto.PlanListDto;
-import com.wirebuyer.eveindy_backend.plan.dto.PlanResponse;
+import com.wirebuyer.eveindy_backend.plan.dto.PlanDto;
 import com.wirebuyer.eveindy_backend.plan.dto.RootPrintDto;
 import com.wirebuyer.eveindy_backend.plan.dto.UpdateRootPrintRequest;
+import com.wirebuyer.eveindy_backend.plan.dto.UpdateBuyPrintsRequest;
 import com.wirebuyer.eveindy_backend.plan.entity.PlanEntity;
 import com.wirebuyer.eveindy_backend.plan.entity.RootPrintEntity;
 import com.wirebuyer.eveindy_backend.security.EveOAuth2User;
@@ -14,6 +16,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @RestController
@@ -21,9 +24,14 @@ import java.util.UUID;
 public class PlanController {
 
     private final PlanService planService;
+    private final RootPrintService rootPrintService;
+    private final BuyPrintService buyPrintService;
 
-    public PlanController(PlanService planService) {
+    public PlanController(PlanService planService, RootPrintService rootPrintService,
+                          BuyPrintService buyPrintService) {
         this.planService = planService;
+        this.rootPrintService = rootPrintService;
+        this.buyPrintService = buyPrintService;
     }
 
     // List the authenticated user's plans.
@@ -42,7 +50,7 @@ public class PlanController {
 
     // Get an owned plan's data.
     @GetMapping("/{planId}")
-    public PlanResponse getPlan(@AuthenticationPrincipal EveOAuth2User principal, @PathVariable UUID planId) {
+    public PlanDto getPlan(@AuthenticationPrincipal EveOAuth2User principal, @PathVariable UUID planId) {
         return planService.getPlan(userId(principal), planId);
     }
 
@@ -60,12 +68,27 @@ public class PlanController {
         planService.deletePlan(userId(principal), planId);
     }
 
+    // List buildable descendants and their saved buy selections.
+    @GetMapping("/{planId}/buy-options")
+    public Map<Integer, List<BuyOptionDto>> getBuyOptions(@AuthenticationPrincipal EveOAuth2User principal,
+                                                          @PathVariable UUID planId) {
+        return buyPrintService.getBuyOptions(userId(principal), planId);
+    }
+
+    @PatchMapping("/{planId}/buy-prints")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void updateBuyPrints(@AuthenticationPrincipal EveOAuth2User principal,
+                                   @PathVariable UUID planId,
+                                   @Valid @RequestBody UpdateBuyPrintsRequest input) {
+        buyPrintService.updateBuyPrints(userId(principal), planId, input);
+    }
+
     // Add a root print by name to an owned plan.
     @PostMapping("/{planId}/root-prints")
     @ResponseStatus(HttpStatus.CREATED)
     public RootPrintDto addRootPrint(@AuthenticationPrincipal EveOAuth2User principal,
                                         @PathVariable UUID planId, @RequestBody String blueprintName) {
-        return planService.addRootPrint(userId(principal), planId, blueprintName);
+        return rootPrintService.addRootPrint(userId(principal), planId, blueprintName);
     }
 
     // Update a root print's ME, TE, runs, and print count.
@@ -73,7 +96,7 @@ public class PlanController {
     public RootPrintEntity updateRootPrint(@AuthenticationPrincipal EveOAuth2User principal,
                                            @PathVariable UUID planId, @PathVariable int rootId,
                                            @RequestBody UpdateRootPrintRequest input) {
-        return planService.updateRootPrint(userId(principal), planId, rootId, input);
+        return rootPrintService.updateRootPrint(userId(principal), planId, rootId, input);
     }
 
     // Remove a root print from an owned plan.
@@ -81,7 +104,7 @@ public class PlanController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteRootPrint(@AuthenticationPrincipal EveOAuth2User principal,
                                 @PathVariable UUID planId, @PathVariable int rootId) {
-        planService.deleteRootPrint(userId(principal), planId, rootId);
+        rootPrintService.deleteRootPrint(userId(principal), planId, rootId);
     }
 
     private long userId(EveOAuth2User principal) {

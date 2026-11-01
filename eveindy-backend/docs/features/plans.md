@@ -103,3 +103,42 @@ are rejected; shared components remain allowed.
 Every endpoint requires authentication, and writes retain CSRF protection. Plans
 are resolved using the authenticated user's internal database ID. Missing or
 foreign-owned plans and roots outside the selected plan return `404`.
+
+## Build / buy prints
+
+`buy_prints` stores a generated UUID `id`, a required `plan_id` foreign key,
+and a required integer `blueprint_id`. `(plan_id, blueprint_id)` is unique. A row
+means buy; no row means build.
+
+Deleting a plan deletes its decisions. Removing a root also deletes saved buy
+selections that are no longer reachable from any remaining root. Shared
+components remain saved; removing the last root deletes all buy selections.
+
+| Method | Route                            | Behavior                                                                                                   |
+| ------ | -------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/plan/{planId}/buy-options` | Return selectable descendants and their saved choices grouped by depth, ordered by depth and blueprint ID. |
+| PATCH  | `/api/plan/{planId}/buy-prints`  | Apply a batch of choices; return `204`.                                                                    |
+
+GET returns an object keyed by depth, with each value a list of objects containing
+`blueprintID`, `blueprintName`, and `buy`. Depths are ordered numerically, and each
+list is ordered by blueprint ID:
+
+```json
+{
+  "1": [
+    { "blueprintID": 123, "blueprintName": "Example Blueprint", "buy": false }
+  ]
+}
+```
+
+PATCH requires both `buy` and `build` lists. IDs in these lists are **blueprint
+IDs**, which are stored directly in `BuyPrintEntity`:
+
+```json
+{ "buy": [123, 456], "build": [789] }
+```
+
+The write transaction locks the owned plan with `PESSIMISTIC_WRITE`, using the
+same lock as root additions, updates, and removals. Missing or foreign-owned
+plans return `404`; authentication and CSRF protection follow the other plan
+endpoints.
