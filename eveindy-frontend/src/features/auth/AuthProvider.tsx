@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { apiFetch } from "../../lib/api";
 import {
   AuthContext,
   getCurrentUser,
@@ -31,22 +32,13 @@ function AuthProvider({ children }: { children: ReactNode }) {
     setIsLoggingOut(true);
 
     try {
-      const token = getXsrfToken();
-      if (!token) throw new Error("Missing CSRF token");
-
-      const response = await fetch("/api/logout", {
+      await apiFetch("/api/logout", {
         method: "POST",
-        credentials: "include",
-        headers: { "X-XSRF-TOKEN": token },
       });
-      if (response.ok) {
-        setUser(null);
-        await checkAuthStatus();
-      } else {
-        console.error(`Logout failed (${response.status})`);
-      }
-    } catch (error) {
-      console.error(error);
+      setUser(null);
+      window.location.replace("/plan/");
+    } catch {
+      // apiFetch logs failed requests and applies the redirect policy.
     } finally {
       setIsLoggingOut(false);
     }

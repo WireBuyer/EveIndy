@@ -1,4 +1,5 @@
 import type { LoaderFunctionArgs } from "react-router";
+import { apiFetch } from "../../lib/api";
 
 type RootBlueprint = {
   blueprintID: number;
@@ -11,18 +12,15 @@ export type PlanResponse = {
 
 export async function loadPlan({
   params,
+  request,
 }: LoaderFunctionArgs): Promise<PlanResponse> {
-  const response = await fetch(
+  const response = await apiFetch(
     `/api/plan/${encodeURIComponent(params.planId!)}`,
     {
-      credentials: "include",
+      signal: request.signal,
     },
+    { pagePath: new URL(request.url).pathname },
   );
 
-  if (response.ok) {
-    return await response.json();
-  } else {
-    console.log("error");
-    return { rootPrints: [] };
-  }
+  return response.json();
 }

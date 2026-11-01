@@ -4,6 +4,7 @@ import App from "./App";
 import { loadBom } from "./features/new/bomLoader";
 import { loadBuildBuy } from "./features/new/buildBuyLoader";
 import { loadPlan } from "./features/new/planLoader";
+import PlanLoadError from "./features/new/PlanLoadError";
 import PlanLayout from "./features/plans/PlanLayout";
 import NotFound from "./pages/NotFound";
 import PageLoading from "./pages/PageLoading";
@@ -29,6 +30,7 @@ const router = createBrowserRouter([
       {
         id: "plan",
         path: "plan/:planId",
+        errorElement: <PlanLoadError />,
         ...lazyPage(() => import("./features/new/PlanLayout")),
         children: [
           {

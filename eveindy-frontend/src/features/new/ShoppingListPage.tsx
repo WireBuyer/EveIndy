@@ -1,5 +1,4 @@
-import { Fragment } from "react";
-import { SimpleGrid, Title } from "@mantine/core";
+import { Button, Title } from "@mantine/core";
 import { useRouteLoaderData } from "react-router";
 import type { BomResponse } from "../plans/bom";
 
@@ -12,14 +11,29 @@ function ShoppingListPage() {
       <Title order={2} size="h4">
         Shopping list
       </Title>
-      <SimpleGrid cols={2} w="fit-content" spacing="xs">
-        {shoppingList.map((material) => (
-          <Fragment key={material.materialTypeID}>
-            <span>{material.materialName}</span>
-            <span>{material.quantity.toLocaleString()}</span>
-          </Fragment>
-        ))}
-      </SimpleGrid>
+      <Button
+        type="button"
+        onClick={() =>
+          navigator.clipboard.writeText(
+            shoppingList
+              .map(
+                (material) =>
+                  `${material.materialName} ${material.quantity.toLocaleString()}`,
+              )
+              .join("\n"),
+          )
+        }
+      >
+        Copy list
+      </Button>
+      {shoppingList.map((material) => (
+        <div key={material.materialTypeID}>
+          <span style={{ display: "inline-block", width: 240 }}>
+            {material.materialName}
+          </span>
+          {material.quantity.toLocaleString()}
+        </div>
+      ))}
     </>
   );
 }

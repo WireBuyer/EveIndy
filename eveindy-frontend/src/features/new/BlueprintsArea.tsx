@@ -10,7 +10,7 @@ import {
   TextInput,
   Title,
 } from "@mantine/core";
-import { getXsrfToken } from "../auth/auth";
+import { apiFetch } from "../../lib/api";
 import type { PlanResponse } from "./planLoader";
 
 function BlueprintsArea() {
@@ -30,58 +30,31 @@ function BlueprintsArea() {
     setDuplicateError(duplicate);
     if (!planId || !name || duplicate) return;
 
-    const token = getXsrfToken();
-    if (!token) {
-      console.log("error");
-      return;
-    }
-
     try {
-      const response = await fetch(
-        `/api/plan/${encodeURIComponent(planId)}/root-prints`,
-        {
-          method: "POST",
-          credentials: "include",
-          headers: { "X-XSRF-TOKEN": token },
-          body: name,
-        },
-      );
-      if (response.ok) {
-        setBlueprintName("");
-        await revalidator.revalidate();
-      } else {
-        console.log("error");
-      }
+      await apiFetch(`/api/plan/${encodeURIComponent(planId)}/root-prints`, {
+        method: "POST",
+        body: name,
+      });
+      setBlueprintName("");
+      await revalidator.revalidate();
     } catch {
-      console.log("error");
+      // apiFetch logs failed requests; keep the input for another attempt.
     }
   }
 
   async function deleteBlueprint(id: number) {
     if (!planId) return;
 
-    const token = getXsrfToken();
-    if (!token) {
-      console.log("error");
-      return;
-    }
-
     try {
-      const response = await fetch(
+      await apiFetch(
         `/api/plan/${encodeURIComponent(planId)}/root-prints/${id}`,
         {
           method: "DELETE",
-          credentials: "include",
-          headers: { "X-XSRF-TOKEN": token },
         },
       );
-      if (response.ok) {
-        await revalidator.revalidate();
-      } else {
-        console.log("error");
-      }
+      await revalidator.revalidate();
     } catch {
-      console.log("error");
+      // apiFetch logs failed requests; keep the displayed blueprints.
     }
   }
 

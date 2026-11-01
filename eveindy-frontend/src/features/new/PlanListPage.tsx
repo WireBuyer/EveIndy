@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { Card, Stack, Text } from "@mantine/core";
 import { useNavigate } from "react-router";
+import { apiFetch } from "../../lib/api";
+import { useAuth } from "../auth/auth";
 
 type Plan = {
   id: string;
@@ -8,28 +10,38 @@ type Plan = {
   description: string | null;
 };
 
-function PlanListPage() {
-  const [plans, setPlans] = useState<Plan[]>([]);
+function UserPlans() {
+  const [plans, setPlans] = useState<Plan[] | null>(null);
+  const [failed, setFailed] = useState(false);
   const navigate = useNavigate();
 
   useEffect(() => {
+    const controller = new AbortController();
+
     async function loadPlans() {
-      const response = await fetch("/api/plan", { credentials: "include" });
-      if (response.ok) {
-        const data = await response.json();
-        console.log(data);
-        setPlans(data);
-      } else {
-        console.log("error");
+      try {
+        const response = await apiFetch(
+          "/api/plan",
+          { signal: controller.signal },
+          { redirectOnHttpError: false },
+        );
+        const data: Plan[] = await response.json();
+        if (!controller.signal.aborted) setPlans(data);
+      } catch {
+        if (!controller.signal.aborted) setFailed(true);
       }
     }
 
     void loadPlans();
+    return () => controller.abort();
   }, []);
 
+  if (failed) return <Text>Could not load plans.</Text>;
+  if (plans === null) return <Text role="status">Loading plans...</Text>;
+  if (plans.length === 0) return <Text>No plans yet.</Text>;
+
   return (
-    <Stack>
-      <Text>list of plans</Text>
+    <>
       {plans.map((plan) => (
         <Card
           key={plan.id}
@@ -44,6 +56,23 @@ function PlanListPage() {
           <Text>{plan.description}</Text>
         </Card>
       ))}
+    </>
+  );
+}
+
+function PlanListPage() {
+  const { user, isLoading } = useAuth();
+
+  return (
+    <Stack>
+      <Text>list of plans</Text>
+      {isLoading ? (
+        <Text role="status">Checking login status...</Text>
+      ) : user ? (
+        <UserPlans key={user.avatarUrl} />
+      ) : (
+        <Text>Sign in to view your plans.</Text>
+      )}
     </Stack>
   );
 }
