@@ -50,7 +50,7 @@ const router = createBrowserRouter([
             children: [
               {
                 path: "edit",
-                ...lazyPage(() => import("./features/new/EditPage")),
+                ...lazyPage(() => import("./features/new/edit/EditPage")),
               },
               {
                 path: "shoppinglist",

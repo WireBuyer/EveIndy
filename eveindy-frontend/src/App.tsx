@@ -1,5 +1,5 @@
 import { Box, Divider, Group, Text, ThemeIcon } from "@mantine/core";
-import { Outlet } from "react-router";
+import { Link, Outlet } from "react-router";
 import LoginArea from "./features/auth/LoginArea";
 
 function App() {
@@ -13,7 +13,9 @@ function App() {
         <Group justify="space-between" px="lg" py="md">
           <Group gap="sm">
             <ThemeIcon>E</ThemeIcon>
-            <Text>Eveindy</Text>
+            <Text component={Link} to="/plan/" c="inherit">
+              Eveindy
+            </Text>
           </Group>
           <LoginArea />
         </Group>
