@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useLoaderData, useRevalidator } from "react-router";
+import { useLoaderData } from "react-router";
 import {
   Alert,
   Badge,
@@ -260,7 +260,6 @@ function BuildBuyEditor({
 
 function BuildBuyPage() {
   const data = useLoaderData<BuildBuyLoaderData>();
-  const revalidator = useRevalidator();
 
   if (data.error) {
     return (
@@ -271,13 +270,6 @@ function BuildBuyPage() {
         <Alert color="red" title="Could not load options" role="alert">
           {data.error}
         </Alert>
-        <Button
-          variant="light"
-          onClick={() => revalidator.revalidate()}
-          loading={revalidator.state === "loading"}
-        >
-          Retry
-        </Button>
       </Stack>
     );
   }

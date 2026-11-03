@@ -159,6 +159,10 @@ class PlanIntegrationTests {
     @Test
     void requiresAuthenticationForEveryEndpoint() throws Exception {
         mvc.perform(get("/api/plan")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/calculate").param("planId", UUID.randomUUID().toString()))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/calculate").param("planId", "invalid-id"))
+                .andExpect(status().isUnauthorized());
         mvc.perform(post("/api/plan").with(csrfHeader()))
                 .andExpect(status().isUnauthorized());
         mvc.perform(put("/api/plan/{id}", UUID.randomUUID()).with(csrfHeader()))

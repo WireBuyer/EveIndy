@@ -132,15 +132,13 @@ export function useBuildSettings(planId: string, baseline: BomResponse) {
             children: [...childUpdates.values()],
           }),
         },
-        { redirectOnHttpError: false },
       );
       await revalidator.revalidate();
       setRootUpdates(new Map());
       setChildUpdates(new Map());
       setSaved(true);
     } catch (error) {
-      if (error instanceof ApiError && [401, 403, 404].includes(error.status)) {
-        window.location.replace("/plan/");
+      if (error instanceof ApiError && error.redirected) {
         return;
       }
       setError(

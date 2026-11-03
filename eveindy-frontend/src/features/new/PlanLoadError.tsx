@@ -1,22 +1,18 @@
-import { Alert, Button, Stack } from "@mantine/core";
-import { useRevalidator } from "react-router";
+import { Alert } from "@mantine/core";
+import { useRouteError } from "react-router";
+import { ApiError } from "../../lib/api";
 
 function PlanLoadError() {
-  const revalidator = useRevalidator();
+  const error = useRouteError();
+
+  if (error instanceof ApiError && error.redirected) return null;
 
   return (
-    <Stack gap="sm">
-      <Alert color="red" title="Could not load this plan" role="alert">
-        Please try again.
-      </Alert>
-      <Button
-        variant="light"
-        onClick={() => revalidator.revalidate()}
-        loading={revalidator.state === "loading"}
-      >
-        Retry
-      </Button>
-    </Stack>
+    <Alert color="red" title="Could not load this plan" role="alert">
+      {error instanceof ApiError
+        ? error.message
+        : "The request could not be completed."}
+    </Alert>
   );
 }
 

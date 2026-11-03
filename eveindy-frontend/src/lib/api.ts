@@ -40,6 +40,9 @@ export async function apiFetch(
     pagePath = window.location.pathname,
   }: { redirectOnHttpError?: boolean; pagePath?: string } = {},
 ): Promise<Response> {
+  const pathname = pagePath.replace(/\/+$/, "") || "/";
+  const canRedirect =
+    redirectOnHttpError && !["/", "/plan", "/plans"].includes(pathname);
   const headers = new Headers(init.headers);
   const method = (init.method ?? "GET").toUpperCase();
   if (!["GET", "HEAD", "OPTIONS"].includes(method)) {
@@ -53,18 +56,17 @@ export async function apiFetch(
   try {
     response = await fetch(url, { credentials: "include", ...init, headers });
   } catch (error) {
-    if (!isRequestCancelled(error, init.signal)) console.error(error);
+    if (!isRequestCancelled(error, init.signal)) {
+      console.error(error);
+      if (canRedirect) window.location.replace("/plan/");
+    }
     throw error;
   }
 
   init.signal?.throwIfAborted();
   if (response.ok) return response;
 
-  const pathname = pagePath.replace(/\/+$/, "") || "/";
-  const redirected =
-    redirectOnHttpError &&
-    !["/", "/plan", "/plans"].includes(pathname) &&
-    ![400, 409].includes(response.status);
+  const redirected = canRedirect && ![400, 409].includes(response.status);
   const error = new ApiError(response, redirected);
   console.error(error);
   if (redirected) window.location.replace("/plan/");

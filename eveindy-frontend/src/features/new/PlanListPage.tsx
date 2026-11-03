@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Card, Stack, Text } from "@mantine/core";
-import { useNavigate } from "react-router";
+import { Link } from "react-router";
 import { apiFetch } from "../../lib/api";
 import { useAuth } from "../auth/auth";
 
@@ -13,7 +13,6 @@ type Plan = {
 function UserPlans() {
   const [plans, setPlans] = useState<Plan[] | null>(null);
   const [failed, setFailed] = useState(false);
-  const navigate = useNavigate();
 
   useEffect(() => {
     const controller = new AbortController();
@@ -45,11 +44,10 @@ function UserPlans() {
       {plans.map((plan) => (
         <Card
           key={plan.id}
-          component="button"
-          type="button"
+          component={Link}
+          to={`/plan/${encodeURIComponent(plan.id)}/`}
           data-plan-id={plan.id}
           withBorder
-          onClick={() => navigate(`/plan/${encodeURIComponent(plan.id)}/`)}
           style={{ cursor: "pointer", textAlign: "left" }}
         >
           <Text fw={500}>{plan.name}</Text>

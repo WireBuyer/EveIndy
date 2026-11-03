@@ -3,7 +3,7 @@ import { NavLink as RouterNavLink, Outlet } from "react-router";
 
 function PlanLayout() {
   return (
-    <Container size={1560}>
+    <Container size={1800}>
       <Flex
         direction={{ base: "column", sm: "row" }}
         gap="xl"
