@@ -1,5 +1,5 @@
 import type { LoaderFunctionArgs } from "react-router";
-import { ApiError, isRequestCancelled } from "../../lib/api";
+import { ApiError, isRequestCancelled } from "../../../lib/api";
 import { fetchBuyOptions, type BuyOptionsByDepth } from "./buildBuyApi";
 
 export type BuildBuyLoaderData = {

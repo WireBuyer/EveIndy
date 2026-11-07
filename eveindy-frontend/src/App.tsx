@@ -11,12 +11,16 @@ function App() {
     >
       <header>
         <Group justify="space-between" px="lg" py="md">
-          <Group gap="sm">
-            <ThemeIcon>E</ThemeIcon>
-            <Text component={Link} to="/plans/" c="inherit">
-              Eveindy
-            </Text>
-          </Group>
+          <Link
+            to="/"
+            style={{ color: "inherit", textDecoration: "none" }}
+            aria-label="Eveindy home"
+          >
+            <Group gap="sm">
+              <ThemeIcon>E</ThemeIcon>
+              <Text>Eveindy</Text>
+            </Group>
+          </Link>
           <LoginArea />
         </Group>
       </header>

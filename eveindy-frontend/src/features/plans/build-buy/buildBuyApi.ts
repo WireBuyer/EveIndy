@@ -1,4 +1,4 @@
-import { apiFetch } from "../../lib/api";
+import { apiFetch } from "../../../lib/api";
 
 export type BuyOption = {
   blueprintID: number;

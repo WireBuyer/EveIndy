@@ -10,7 +10,7 @@ import {
   TextInput,
   Title,
 } from "@mantine/core";
-import { apiFetch } from "../../lib/api";
+import { apiFetch } from "../../../lib/api";
 import type { PlanResponse } from "./planLoader";
 
 function BlueprintsArea() {

@@ -1,5 +1,5 @@
 import type { LoaderFunctionArgs } from "react-router";
-import { apiFetch } from "../../lib/api";
+import { apiFetch } from "../../../lib/api";
 
 type RootBlueprint = {
   blueprintID: number;

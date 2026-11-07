@@ -14,7 +14,7 @@ import {
   Text,
   Title,
 } from "@mantine/core";
-import { ApiError, apiFetch } from "../../lib/api";
+import { ApiError, apiFetch } from "../../../lib/api";
 import { fetchBuyOptions, type BuyOptionsByDepth } from "./buildBuyApi";
 import type { BuildBuyLoaderData } from "./buildBuyLoader";
 

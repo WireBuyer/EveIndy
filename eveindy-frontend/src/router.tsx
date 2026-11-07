@@ -1,12 +1,12 @@
 import type { ComponentType } from "react";
-import { createBrowserRouter, Navigate } from "react-router";
+import { createBrowserRouter } from "react-router";
 import App from "./App";
-import { loadBom } from "./features/new/bomLoader";
-import { loadBuildBuy } from "./features/new/buildBuyLoader";
-import { loadPlan } from "./features/new/planLoader";
-import PlanLoadError from "./features/new/PlanLoadError";
+import { loadBom } from "./features/plans/bomLoader";
+import { loadBuildBuy } from "./features/plans/build-buy/buildBuyLoader";
+import { loadPlan } from "./features/plans/details/planLoader";
+import PlanLoadError from "./features/plans/PlanLoadError";
 import NotFound from "./pages/NotFound";
-import PageLoading from "./pages/PageLoading";
+import PageLoading from "./components/PageLoading";
 
 function lazyPage(load: () => Promise<{ default: ComponentType }>) {
   return {
@@ -20,27 +20,31 @@ const router = createBrowserRouter([
     path: "/",
     element: <App />,
     children: [
-      { index: true, element: <Navigate to="/plans/" replace /> },
+      { index: true, ...lazyPage(() => import("./pages/HomePage")) },
       {
         path: "plans",
-        ...lazyPage(() => import("./features/new/PlanListPage")),
+        ...lazyPage(() => import("./features/plans/PlanListPage")),
+      },
+      {
+        path: "structures",
+        ...lazyPage(() => import("./features/structures/StructuresPage")),
       },
       {
         id: "plan",
         path: "plans/:planId",
         errorElement: <PlanLoadError />,
-        ...lazyPage(() => import("./features/new/PlanLayout")),
+        ...lazyPage(() => import("./features/plans/PlanLayout")),
         children: [
           {
             id: "plan-details",
             index: true,
             loader: loadPlan,
-            ...lazyPage(() => import("./features/new/PlanPage")),
+            ...lazyPage(() => import("./features/plans/details/PlanPage")),
           },
           {
             path: "buy",
             loader: loadBuildBuy,
-            ...lazyPage(() => import("./features/new/BuildBuyPage")),
+            ...lazyPage(() => import("./features/plans/build-buy/BuildBuyPage")),
           },
           {
             id: "bom",
@@ -48,11 +52,13 @@ const router = createBrowserRouter([
             children: [
               {
                 path: "edit",
-                ...lazyPage(() => import("./features/new/edit/EditPage")),
+                ...lazyPage(() => import("./features/plans/edit/EditPage")),
               },
               {
                 path: "shoppinglist",
-                ...lazyPage(() => import("./features/new/ShoppingListPage")),
+                ...lazyPage(
+                  () => import("./features/plans/shopping-list/ShoppingListPage"),
+                ),
               },
             ],
           },

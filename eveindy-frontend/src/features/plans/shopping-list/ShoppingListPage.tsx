@@ -1,6 +1,6 @@
 import { Button, Title } from "@mantine/core";
 import { useRouteLoaderData } from "react-router";
-import type { BomResponse } from "./bom";
+import type { BomResponse } from "../bom";
 
 function ShoppingListPage() {
   const data = useRouteLoaderData<BomResponse>("bom");
