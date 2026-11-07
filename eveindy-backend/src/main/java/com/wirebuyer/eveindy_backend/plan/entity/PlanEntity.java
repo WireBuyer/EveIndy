@@ -2,16 +2,16 @@ package com.wirebuyer.eveindy_backend.plan.entity;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.wirebuyer.eveindy_backend.security.entity.EveUser;
+import com.wirebuyer.eveindy_backend.structures.entity.StructureEntity;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
+import org.hibernate.annotations.OnDelete;
+import org.hibernate.annotations.OnDeleteAction;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-
-import org.hibernate.annotations.OnDelete;
-import org.hibernate.annotations.OnDeleteAction;
 
 @Entity
 @Table(name = "plan", uniqueConstraints = {
@@ -36,6 +36,18 @@ public class PlanEntity {
     @Size(max = 100)
     @Column(length = 100)
     private String description;
+
+    @JsonIgnore
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "default_manufacturing_structure_id", nullable = true)
+    @OnDelete(action = OnDeleteAction.SET_NULL)
+    private StructureEntity defaultManufacturingStructure;
+
+    @JsonIgnore
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "default_reaction_structure_id", nullable = true)
+    @OnDelete(action = OnDeleteAction.SET_NULL)
+    private StructureEntity defaultReactionStructure;
 
     @OneToMany(mappedBy = "plan", fetch = FetchType.LAZY,
             cascade = CascadeType.ALL, orphanRemoval = true)
@@ -87,6 +99,22 @@ public class PlanEntity {
 
     public List<RootPrintEntity> getRootPrints() {
         return rootPrints;
+    }
+
+    public StructureEntity getDefaultManufacturingStructure() {
+        return defaultManufacturingStructure;
+    }
+
+    public void setDefaultManufacturingStructure(StructureEntity defaultManufacturingStructure) {
+        this.defaultManufacturingStructure = defaultManufacturingStructure;
+    }
+
+    public StructureEntity getDefaultReactionStructure() {
+        return defaultReactionStructure;
+    }
+
+    public void setDefaultReactionStructure(StructureEntity defaultReactionStructure) {
+        this.defaultReactionStructure = defaultReactionStructure;
     }
 
     public List<BuyPrintEntity> getBuyPrints() {

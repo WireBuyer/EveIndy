@@ -21,6 +21,7 @@ public class SecurityConfig {
         var paths = PathPatternRequestMatcher.withDefaults();
         var protectedRequests = new OrRequestMatcher(
                 paths.matcher("/api/plan/**"),
+                paths.matcher("/api/structures/**"),
                 paths.matcher("/api/calculate")
         );
         http

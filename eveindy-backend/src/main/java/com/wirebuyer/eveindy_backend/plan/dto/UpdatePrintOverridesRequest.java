@@ -8,6 +8,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 
 import java.util.List;
+import java.util.UUID;
 
 public record UpdatePrintOverridesRequest(
         @NotNull List<@NotNull @Valid RootUpdate> roots,
@@ -18,7 +19,8 @@ public record UpdatePrintOverridesRequest(
             @NotNull @Min(0) @Max(10) Integer me,
             @NotNull @Min(0) @Max(20) Integer te,
             @NotNull @Positive Integer prints,
-            @NotNull @Positive Integer runs
+            @NotNull @Positive Integer runs,
+            UUID structureId
     ) {}
 
     @JsonIgnoreProperties("runs")
@@ -26,6 +28,7 @@ public record UpdatePrintOverridesRequest(
             @NotNull Integer blueprintID,
             @NotNull @Min(0) @Max(10) Integer me,
             @NotNull @Min(0) @Max(20) Integer te,
-            @NotNull @Positive Integer prints
+            @NotNull @Positive Integer prints,
+            UUID structureId
     ) {}
 }

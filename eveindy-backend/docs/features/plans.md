@@ -34,17 +34,28 @@ The user entity, repository, and OAuth service are named `EveUser`,
 | ------ | ---------------- | ---------------------------------------------------------------------------------------------------------- |
 | GET    | `/api/plan`      | `200` with the user's plan summaries (`id`, `name`, `description`) ordered by name; an empty list is `[]`. |
 | GET    | `/api/plan/{id}` | `200` with the owned plan and its root prints.                                                             |
-| POST   | `/api/plan`      | Create metadata; `201` with the saved entity.                                                              |
-| PUT    | `/api/plan/{id}` | Replace an existing plan's name and description; `200` with the saved entity.                              |
+| POST   | `/api/plan`      | Create metadata; `201` with the saved plan summary (`id`, `name`, `description`).                           |
+| PATCH  | `/api/plan/{id}` | Update the supplied name and/or description; `200` with the saved plan summary.                           |
 | DELETE | `/api/plan/{id}` | Permanently delete the owned plan; `204`, without deleting its user.                                       |
 
-POST and PUT accept JSON such as:
+POST and PATCH accept `name` and `description` as query parameters or URL-encoded
+form fields (`Content-Type: application/x-www-form-urlencoded`), for example:
 
-```json
-{ "name": "Raven build", "description": null }
+```text
+name=Raven+build&description=Production+plan
 ```
 
-PUT does not create missing plans.
+For POST, `name` is required and omitting `description` stores `null`.
+For PATCH, omitted fields remain unchanged. At least one field must be provided;
+a request with neither field returns `400`. Send `description=` to clear the
+description to `null`.
+
+A provided `name` must not be blank and has a maximum length of 75 characters.
+`description` has a maximum length of 100 characters. Invalid parameters return
+`400`. Both endpoints return JSON using `PlanListDto`, containing only `id`,
+`name`, and `description`.
+
+PATCH does not create missing plans.
 
 The database rejects duplicate names for the same local user. Different users
 can reuse names.
@@ -143,8 +154,19 @@ must include all its settings; rows omitted from the request remain unchanged.
 
 ```json
 {
-  "roots": [{ "blueprintID": 123, "me": 8, "te": 10, "prints": 1, "runs": 5 }],
-  "children": [{ "blueprintID": 456, "me": 0, "te": 0, "prints": 2 }]
+  "roots": [
+    {
+      "blueprintID": 123,
+      "me": 8,
+      "te": 10,
+      "prints": 1,
+      "runs": 5,
+      "structureId": null
+    }
+  ],
+  "children": [
+    { "blueprintID": 456, "me": 0, "te": 0, "prints": 2, "structureId": null }
+  ]
 }
 ```
 

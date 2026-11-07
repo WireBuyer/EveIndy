@@ -51,9 +51,11 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+// TODO: break this up into smaller test classes
 
 @Testcontainers
 @SpringBootTest(classes = EveindyBackendApplication.class, properties = {
@@ -117,13 +119,116 @@ class PlanIntegrationTests {
     }
 
     @Test
+    void createsPlanFromFormParametersAndReturnsSummary() throws Exception {
+        mvc.perform(post("/api/plan").with(user()).with(csrfHeader())
+                        .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                        .param("name", "  Production  ")
+                        .param("description", "Ship builds"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").isNotEmpty())
+                .andExpect(jsonPath("$.name").value("Production"))
+                .andExpect(jsonPath("$.description").value("Ship builds"))
+                .andExpect(jsonPath("$.*", hasSize(3)));
+
+        assertThat(plans.findAll()).singleElement().satisfies(plan -> {
+            assertThat(plan.getName()).isEqualTo("Production");
+            assertThat(plan.getDescription()).isEqualTo("Ship builds");
+            assertThat(plan.getUser().getId()).isEqualTo(owner(USER_ID).getId());
+        });
+    }
+
+    @Test
+    void patchesOnlySuppliedMetadataAndAllowsClearingDescription() throws Exception {
+        PlanEntity plan = createPlan("Original", "Before");
+        rootPrintService.addRootPrint(owner(USER_ID).getId(), plan.getId(), "Vexor Blueprint");
+
+        mvc.perform(patch("/api/plan/{planId}", plan.getId()).with(user()).with(csrfHeader())
+                        .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                        .content("name=Renamed+plan&description=Updated"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(plan.getId().toString()))
+                .andExpect(jsonPath("$.name").value("Renamed plan"))
+                .andExpect(jsonPath("$.description").value("Updated"))
+                .andExpect(jsonPath("$.*", hasSize(3)));
+        PlanEntity updated = plans.findById(plan.getId()).orElseThrow();
+        assertThat(updated.getName()).isEqualTo("Renamed plan");
+        assertThat(updated.getDescription()).isEqualTo("Updated");
+
+        mvc.perform(patch("/api/plan/{planId}", plan.getId()).with(user()).with(csrfHeader())
+                        .queryParam("name", "  Name only  "))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("Name only"))
+                .andExpect(jsonPath("$.description").value("Updated"));
+        PlanEntity renamed = plans.findById(plan.getId()).orElseThrow();
+        assertThat(renamed.getName()).isEqualTo("Name only");
+        assertThat(renamed.getDescription()).isEqualTo("Updated");
+
+        mvc.perform(patch("/api/plan/{planId}", plan.getId()).with(user()).with(csrfHeader())
+                        .queryParam("description", "Description only"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("Name only"))
+                .andExpect(jsonPath("$.description").value("Description only"));
+        PlanEntity described = plans.findById(plan.getId()).orElseThrow();
+        assertThat(described.getName()).isEqualTo("Name only");
+        assertThat(described.getDescription()).isEqualTo("Description only");
+
+        mvc.perform(patch("/api/plan/{planId}", plan.getId()).with(user()).with(csrfHeader())
+                        .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                        .content("description="))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("Name only"));
+        PlanEntity cleared = plans.findById(plan.getId()).orElseThrow();
+        assertThat(cleared.getName()).isEqualTo("Name only");
+        assertThat(cleared.getDescription()).isNull();
+
+        mvc.perform(post("/api/plan").with(user()).with(csrfHeader())
+                        .queryParam("name", "Another plan"))
+                .andExpect(status().isCreated());
+    }
+
+    @Test
+    void rejectsInvalidMetadataParametersWithoutChangingPlans() throws Exception {
+        PlanEntity plan = createPlan("Keep", "Original description");
+
+        mvc.perform(post("/api/plan").with(user()).with(csrfHeader()))
+                .andExpect(status().isBadRequest());
+        mvc.perform(patch("/api/plan/{planId}", plan.getId()).with(user()).with(csrfHeader()))
+                .andExpect(status().isBadRequest());
+        mvc.perform(patch("/api/plan/{planId}", plan.getId()).with(user()).with(csrfHeader())
+                        .param("name", "").param("description", ""))
+                .andExpect(status().isBadRequest());
+        for (String invalidName : List.of("", "   ", "x".repeat(76))) {
+            mvc.perform(post("/api/plan").with(user()).with(csrfHeader())
+                            .param("name", invalidName))
+                    .andExpect(status().isBadRequest());
+            mvc.perform(patch("/api/plan/{planId}", plan.getId()).with(user()).with(csrfHeader())
+                            .param("name", invalidName))
+                    .andExpect(status().isBadRequest());
+        }
+        mvc.perform(post("/api/plan").with(user()).with(csrfHeader())
+                        .param("name", "Valid").param("description", "x".repeat(101)))
+                .andExpect(status().isBadRequest());
+        mvc.perform(patch("/api/plan/{planId}", plan.getId()).with(user()).with(csrfHeader())
+                        .param("name", "Valid").param("description", "x".repeat(101)))
+                .andExpect(status().isBadRequest());
+        mvc.perform(patch("/api/plan/{planId}", plan.getId()).with(user()).with(csrfHeader())
+                        .param("description", "x".repeat(101)))
+                .andExpect(status().isBadRequest());
+
+        assertThat(plans.count()).isEqualTo(1);
+        PlanEntity unchanged = plans.findById(plan.getId()).orElseThrow();
+        assertThat(unchanged.getName()).isEqualTo("Keep");
+        assertThat(unchanged.getDescription()).isEqualTo("Original description");
+    }
+
+    @Test
     void calculatesBomFromPersistedRootsAndTheirSettings() {
         PlanEntity plan = createPlan("Production", null);
         long userId = owner(USER_ID).getId();
         var vexor = rootPrintService.addRootPrint(userId, plan.getId(), "Vexor Blueprint");
         var raven = rootPrintService.addRootPrint(userId, plan.getId(), "Raven Blueprint");
         printSettingsService.updatePrintSettings(userId, plan.getId(), new UpdatePrintOverridesRequest(
-                List.of(new UpdatePrintOverridesRequest.RootUpdate(vexor.blueprintID(), 10, 20, 2, 3)),
+                List.of(new UpdatePrintOverridesRequest.RootUpdate(vexor.blueprintID(), 10, 20, 2, 3, null)),
                 List.of()));
 
         BomResult result = bomService.calculateBom(userId, plan.getId());
@@ -165,7 +270,7 @@ class PlanIntegrationTests {
                 .andExpect(status().isUnauthorized());
         mvc.perform(post("/api/plan").with(csrfHeader()))
                 .andExpect(status().isUnauthorized());
-        mvc.perform(put("/api/plan/{id}", UUID.randomUUID()).with(csrfHeader()))
+        mvc.perform(patch("/api/plan/{id}", UUID.randomUUID()).with(csrfHeader()))
                 .andExpect(status().isUnauthorized());
         mvc.perform(delete("/api/plan/{id}", UUID.randomUUID()).with(csrfHeader()))
                 .andExpect(status().isUnauthorized());
@@ -176,7 +281,7 @@ class PlanIntegrationTests {
         PlanEntity existing = createPlan("Keep", null);
         mvc.perform(post("/api/plan").with(user()))
                 .andExpect(status().isForbidden());
-        mvc.perform(put("/api/plan/{id}", existing.getId()).with(user()))
+        mvc.perform(patch("/api/plan/{id}", existing.getId()).with(user()))
                 .andExpect(status().isForbidden());
         mvc.perform(delete("/api/plan/{id}", existing.getId()).with(user()))
                 .andExpect(status().isForbidden());

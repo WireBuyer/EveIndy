@@ -9,14 +9,14 @@ import com.wirebuyer.eveindy_backend.plan.entity.PlanEntity;
 import com.wirebuyer.eveindy_backend.plan.entity.RootPrintEntity;
 import com.wirebuyer.eveindy_backend.plan.repo.PlanRepository;
 import com.wirebuyer.eveindy_backend.security.repo.EveUserRepository;
+import com.wirebuyer.eveindy_backend.structures.StructureService;
+import com.wirebuyer.eveindy_backend.structures.entity.StructureEntity;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.UUID;
+import java.util.*;
 
 // TODO: remove the http exceptions being used here and make custom ones
 
@@ -28,12 +28,14 @@ public class PlanService {
     private final PlanRepository planRepository;
     private final EveUserRepository eveUserRepository;
     private final IndustryCatalog industryCatalog;
+    private final StructureService structureService;
 
     public PlanService(PlanRepository planRepository, EveUserRepository eveUserRepository,
-                       IndustryCatalog industryCatalog) {
+                       IndustryCatalog industryCatalog, StructureService structureService) {
         this.planRepository = planRepository;
         this.eveUserRepository = eveUserRepository;
         this.industryCatalog = industryCatalog;
+        this.structureService = structureService;
     }
 
     // follows the default transaction behavior
@@ -63,14 +65,36 @@ public class PlanService {
             roots.add(new RootPrintDto(root.getBlueprintID(), name,
                     root.getMe(), root.getTe(), root.getRuns(), root.getPrints()));
         }
-        return new PlanDto(roots);
+        return new PlanDto(roots,
+                plan.getDefaultManufacturingStructure() == null ? null : plan.getDefaultManufacturingStructure().getId(),
+                plan.getDefaultReactionStructure() == null ? null : plan.getDefaultReactionStructure().getId());
+    }
+
+    @Transactional
+    public void updateDefaultStructures(long userId, UUID planId, UUID manufacturingId, UUID reactionId) {
+        PlanEntity plan = planRepository.findLockedByIdAndUser_Id(planId, userId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Plan not found"));
+        Set<UUID> structureIds = new HashSet<>();
+        if (manufacturingId != null) {
+            structureIds.add(manufacturingId);
+        }
+        if (reactionId != null) {
+            structureIds.add(reactionId);
+        }
+        Map<UUID, StructureEntity> structures = structureService.findOwnedStructures(userId, structureIds);
+        plan.setDefaultManufacturingStructure(manufacturingId == null ? null : structures.get(manufacturingId));
+        plan.setDefaultReactionStructure(reactionId == null ? null : structures.get(reactionId));
     }
 
     @Transactional
     public PlanEntity updatePlan(long userId, UUID planId, String name, String description) {
         PlanEntity plan = findOwnedPlan(userId, planId);
-        plan.setName(name.strip());
-        plan.setDescription(description);
+        if (name != null) {
+            plan.setName(name.strip());
+        }
+        if (description != null) {
+            plan.setDescription(description.isEmpty() ? null : description);
+        }
         return plan;
     }
 

@@ -21,6 +21,9 @@ public class BomTraversal {
         Map<Integer, Integer> depths = new HashMap<>();
         Set<Integer> selectedProducts = new HashSet<>();
         Set<Integer> usedChildren = new HashSet<>();
+        // Share cycle-free subtree results across all roots in this calculation.
+        Map<Integer, Map<Integer, Integer>> cachedDepthsByBlueprint = new HashMap<>();
+        Set<Integer> uncacheableBlueprints = new HashSet<>();
 
         // pass each root to the traversal function
         for (RootPrintEntity rootPrint : rootPrints) {
@@ -33,7 +36,8 @@ public class BomTraversal {
             Set<Integer> descendants = new HashSet<>();
             Map<Integer, Integer> rootDepths = new HashMap<>();
             Set<Integer> activePrints = new HashSet<>();
-            traversePrint(metadata, 0, descendants, rootDepths, activePrints);
+            traversePrint(metadata, 0, descendants, rootDepths, activePrints,
+                    cachedDepthsByBlueprint, uncacheableBlueprints);
 
             // perform the validation to check if the current passed root is valid
             if (selectedProducts.contains(metadata.productID())) {
@@ -63,28 +67,91 @@ public class BomTraversal {
         return depths;
     }
 
-    /** Traverses a print recursively, recording descendants and their maximum depths. */
+    // Original traversal, retained for comparison.
+    // private void traversePrint(
+    //         PrintMetadata metadata,
+    //         int depth,
+    //         Set<Integer> descendants,
+    //         Map<Integer, Integer> depths,
+    //         Set<Integer> activePrints) {
+    //     activePrints.add(metadata.blueprintID());
+    //     List<MaterialInput> inputs = industryCatalog.getMaterialInputs(metadata.blueprintID(), metadata.activityID());
+    //
+    //     for (MaterialInput input : inputs) {
+    //         int productID = input.materialTypeID();
+    //         int materialDepth = depth + 1;
+    //         descendants.add(productID);
+    //         depths.merge(productID, materialDepth, Math::max);
+    //
+    //         PrintMetadata childMetadata = industryCatalog.getPrintMetadataForProduct(productID);
+    //         if (childMetadata == null || activePrints.contains(childMetadata.blueprintID())) {
+    //             continue;
+    //         }
+    //         traversePrint(childMetadata, materialDepth, descendants, depths, activePrints);
+    //     }
+    //     activePrints.remove(metadata.blueprintID());
+    // }
+
+    /** Reuses cycle-free subtree depths while preserving the existing recursion guard. */
     private void traversePrint(
             PrintMetadata metadata,
             int depth,
             Set<Integer> descendants,
             Map<Integer, Integer> depths,
-            Set<Integer> activePrints) {
-        activePrints.add(metadata.blueprintID());
-        List<MaterialInput> inputs = industryCatalog.getMaterialInputs(metadata.blueprintID(), metadata.activityID());
+            Set<Integer> activePrints,
+            Map<Integer, Map<Integer, Integer>> cachedDepthsByBlueprint,
+            Set<Integer> uncacheableBlueprints) {
+        Map<Integer, Integer> relativeDepths = collectRelativeDepths(
+                metadata, activePrints, cachedDepthsByBlueprint, uncacheableBlueprints
+            );
+        descendants.addAll(relativeDepths.keySet());
 
+        // offset the subtree's relative depths by this blueprint's starting depth
+        relativeDepths.forEach((productID, relativeDepth) ->
+                depths.merge(productID, depth + relativeDepth, Math::max));
+    }
+
+    private Map<Integer, Integer> collectRelativeDepths(
+            PrintMetadata print,
+            Set<Integer> activePrints,
+            Map<Integer, Map<Integer, Integer>> cachedDepthsByBlueprint,
+            Set<Integer> uncacheableBlueprints) {
+        // reuse completed depths when another branch reaches the same blueprint
+        Map<Integer, Integer> cached = cachedDepthsByBlueprint.get(print.blueprintID());
+        if (cached != null) {
+            return cached;
+        }
+
+        activePrints.add(print.blueprintID());
+        Map<Integer, Integer> relativeDepths = new HashMap<>();
+        List<MaterialInput> inputs = industryCatalog.getMaterialInputs(print.blueprintID(), print.activityID());
         for (MaterialInput input : inputs) {
             int productID = input.materialTypeID();
-            int materialDepth = depth + 1;
-            descendants.add(productID);
-            depths.merge(productID, materialDepth, Math::max);
+            // count direct inputs even when the blueprint requires its own output
+            relativeDepths.merge(productID, 1, Math::max);
 
-            PrintMetadata childMetadata = industryCatalog.getPrintMetadataForProduct(productID);
-            if (childMetadata == null || activePrints.contains(childMetadata.blueprintID())) {
+            PrintMetadata child = industryCatalog.getPrintMetadataForProduct(productID);
+            if (child == null) {
                 continue;
             }
-            traversePrint(childMetadata, materialDepth, descendants, depths, activePrints);
+            if (activePrints.contains(child.blueprintID())) {
+                // These results depend on the current path, so none of its ancestors may be cached.
+                uncacheableBlueprints.addAll(activePrints);
+                continue;
+            }
+            Map<Integer, Integer> childDepths = collectRelativeDepths(
+                    child, activePrints, cachedDepthsByBlueprint, uncacheableBlueprints);
+            // child depths are relative to the child blueprint, so add one for its parent
+            childDepths.forEach((childProductID, childDepth) -> {
+                int depthFromCurrentBlueprint = childDepth + 1;
+                relativeDepths.merge(childProductID, depthFromCurrentBlueprint, Math::max);
+            });
         }
-        activePrints.remove(metadata.blueprintID());
+        activePrints.remove(print.blueprintID());
+
+        if (!uncacheableBlueprints.contains(print.blueprintID())) {
+            cachedDepthsByBlueprint.put(print.blueprintID(), relativeDepths);
+        }
+        return relativeDepths;
     }
 }

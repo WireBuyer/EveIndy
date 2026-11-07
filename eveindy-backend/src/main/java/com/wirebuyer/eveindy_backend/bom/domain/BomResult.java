@@ -6,5 +6,6 @@ import java.util.Map;
 // Builds grouped by depth, plus materials to buy.
 public record BomResult(
         Map<Integer, List<BomNode>> builds,
-        List<MaterialTotal> shoppingList
+        List<MaterialTotal> shoppingList,
+        double totalFee
 ) {}

@@ -1,16 +1,8 @@
 package com.wirebuyer.eveindy_backend.plan.entity;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.FetchType;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.ManyToOne;
-import jakarta.persistence.Table;
-import jakarta.persistence.UniqueConstraint;
+import com.wirebuyer.eveindy_backend.structures.entity.StructureEntity;
+import jakarta.persistence.*;
 import org.hibernate.annotations.OnDelete;
 import org.hibernate.annotations.OnDeleteAction;
 
@@ -32,6 +24,12 @@ public class RootPrintEntity {
     @JoinColumn(name = "plan_id", nullable = false)
     @OnDelete(action = OnDeleteAction.CASCADE)
     private PlanEntity plan;
+
+    @JsonIgnore
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "structure_id", nullable = true)
+    @OnDelete(action = OnDeleteAction.SET_NULL)
+    private StructureEntity structure;
 
     @Column(name = "blueprint_id", nullable = false)
     private int blueprintID;
@@ -61,6 +59,14 @@ public class RootPrintEntity {
 
     public void setPlan(PlanEntity plan) {
         this.plan = plan;
+    }
+
+    public StructureEntity getStructure() {
+        return structure;
+    }
+
+    public void setStructure(StructureEntity structure) {
+        this.structure = structure;
     }
 
     public int getBlueprintID() {

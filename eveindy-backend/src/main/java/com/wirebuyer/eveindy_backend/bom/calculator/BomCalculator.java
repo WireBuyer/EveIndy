@@ -3,32 +3,45 @@ package com.wirebuyer.eveindy_backend.bom.calculator;
 import com.wirebuyer.eveindy_backend.bom.domain.BomNode;
 import com.wirebuyer.eveindy_backend.bom.domain.BomResult;
 import com.wirebuyer.eveindy_backend.bom.domain.MaterialTotal;
+import com.wirebuyer.eveindy_backend.fees.JobFeeCalculator;
+import com.wirebuyer.eveindy_backend.fees.JobFees;
 import com.wirebuyer.eveindy_backend.industry.IndustryCatalog;
 import com.wirebuyer.eveindy_backend.industry.domain.MaterialInput;
 import com.wirebuyer.eveindy_backend.industry.domain.PrintMetadata;
+import com.wirebuyer.eveindy_backend.plan.StructureAssignments;
 import com.wirebuyer.eveindy_backend.plan.entity.ChildOverrideEntity;
 import com.wirebuyer.eveindy_backend.plan.entity.RootPrintEntity;
+import com.wirebuyer.eveindy_backend.structures.StructureCalculator;
+import com.wirebuyer.eveindy_backend.structures.StructureSettings;
+import com.wirebuyer.eveindy_backend.structures.entity.StructureEntity;
 import org.springframework.stereotype.Component;
 
 import java.util.*;
 
 @Component
 public class BomCalculator {
-
     private final IndustryCatalog industryCatalog;
+    private final JobFeeCalculator jobFeeCalculator;
+    private final StructureCalculator structureCalculator;
 
-    public BomCalculator(IndustryCatalog industryCatalog) {
+    public BomCalculator(IndustryCatalog industryCatalog, JobFeeCalculator jobFeeCalculator,
+                         StructureCalculator structureCalculator) {
         this.industryCatalog = industryCatalog;
+        this.jobFeeCalculator = jobFeeCalculator;
+        this.structureCalculator = structureCalculator;
     }
 
     public BomResult calculate(
             List<RootPrintEntity> rootPrints,
             Map<Integer, Integer> productDepths,
             Set<Integer> boughtProductIds,
-            Map<Integer, ChildOverrideEntity> childOverrides) {
+            Map<Integer, ChildOverrideEntity> childOverrides,
+            StructureAssignments structures) {
+        // variables to hold the results
         Map<Integer, MaterialTotal> materialTotals = new LinkedHashMap<>();
         Map<Integer, List<BomNode>> builds = new LinkedHashMap<>();
         List<MaterialTotal> shoppingList = new ArrayList<>();
+
         // calculate root builds and accumulate their material requirements
         for (RootPrintEntity rootPrint : rootPrints) {
             // reject roots whose blueprints are missing from the catalog
@@ -40,11 +53,14 @@ public class BomCalculator {
             long runs = rootPrint.getRuns();
             int prints = rootPrint.getPrints();
             long requiredQuantity = runs * prints * metadata.outputPerRun();
-            BomNode node = calculateBuild(
-                    metadata, rootPrint.getMe(), rootPrint.getTe(),
-                    runs, prints, requiredQuantity, materialTotals);
+            ProductionBuildResult calculation = calculateProductionBuild(
+                    structures, metadata, rootPrint.getMe(), rootPrint.getTe(),
+                    runs, prints, requiredQuantity);
+            for (MaterialTotal material : calculation.materials()) {
+                materialTotals.merge(material.materialTypeID(), material, MaterialTotal::add);
+            }
             // place root builds at depth zero
-            builds.computeIfAbsent(0, depth -> new ArrayList<>()).add(node);
+            builds.computeIfAbsent(0, depth -> new ArrayList<>()).add(calculation.node());
         }
 
         // process parents before children so their material requirements accumulate first
@@ -86,44 +102,79 @@ public class BomCalculator {
             // round up runs per print to cover the combined material demand
             long runs = Math.ceilDiv(requiredQuantity, prints * metadata.outputPerRun());
             // calculate the child build and accumulate its own material requirements
-            BomNode node = calculateBuild(metadata, me, te, runs, prints, requiredQuantity, materialTotals);
+            ProductionBuildResult calculation = calculateProductionBuild(
+                    structures, metadata, me, te, runs, prints, requiredQuantity);
+            for (MaterialTotal material : calculation.materials()) {
+                materialTotals.merge(material.materialTypeID(), material, MaterialTotal::add);
+            }
             // group the child build by its maximum dependency depth
-            builds.computeIfAbsent(entry.getValue(), depth -> new ArrayList<>()).add(node);
+            builds.computeIfAbsent(entry.getValue(), depth -> new ArrayList<>()).add(calculation.node());
         }
-        // return the grouped builds and all materials that need to be bought
-        return new BomResult(builds, shoppingList);
+        double totalFee = builds.values().stream()
+                .flatMap(List::stream)
+                .mapToDouble(node -> node.fees().total())
+                .sum();
+        // return the grouped builds, all materials to buy, and total installation fees
+        return new BomResult(builds, shoppingList, totalFee);
     }
 
-    private BomNode calculateBuild(
+    private record ProductionBuildResult(BomNode node, List<MaterialTotal> materials) {}
+
+    private ProductionBuildResult calculateProductionBuild(
+            StructureAssignments structures,
             PrintMetadata metadata,
             int me, int te,
             long runs, int prints,
-            long requiredQuantity,
-            Map<Integer, MaterialTotal> materialTotals) {
-        long materialPercent = metadata.activityID() == 1 ? 100L - me : 100L;
-        List<MaterialInput> inputs = industryCatalog.getMaterialInputs(metadata.blueprintID(), metadata.activityID());
+            long requiredQuantity) {
+        StructureEntity structure = structures.getStructure(metadata.blueprintID(), metadata.activityID());
+        StructureSettings structureSettings = structureCalculator.calculate(
+                structure, metadata.activityID(), metadata.productGroupID());
 
+        double blueprintMeFactor = metadata.activityID() == 1
+                ? (100.0 - me) / 100.0
+                : 1.0;
+        double structureMeFactor = structureSettings.materialModifier();
+        double materialFactor = blueprintMeFactor * structureMeFactor;
+
+        List<MaterialInput> inputs = industryCatalog.getMaterialInputs(metadata.blueprintID(), metadata.activityID());
+        JobFees fees = calculateFees(structureSettings, metadata, inputs, runs, prints);
+
+        List<MaterialTotal> materials = new ArrayList<>(inputs.size());
         for (MaterialInput input : inputs) {
-            long inputPerPrint = Math.ceilDiv(runs * Math.max(100L, input.baseQuantity() * materialPercent), 100L);
+            double unroundedQuantityPerPrint = runs * input.baseQuantity() * materialFactor;
+            long inputPerPrint = Math.max(runs,
+                    (long) Math.ceil(Math.round(unroundedQuantityPerPrint * 100.0) / 100.0));
             long quantity = inputPerPrint * prints;
-            materialTotals.merge(input.materialTypeID(),
-                    new MaterialTotal(input.materialTypeID(), input.materialName(), input.groupID(), quantity),
-                    MaterialTotal::add
-            );
+            materials.add(new MaterialTotal(input.materialTypeID(), input.materialName(), input.groupID(), quantity));
         }
 
+        long timePerPrint = calculateTime(metadata, te, runs, structureSettings.timeModifier());
         long producedQuantity = runs * prints * metadata.outputPerRun();
-        long timePerPrint = calculateTime(metadata, te, runs);
-        return new BomNode(metadata, me, te, runs, prints, requiredQuantity, producedQuantity, timePerPrint);
+        BomNode node = new BomNode(metadata, me, te, runs, prints, requiredQuantity, producedQuantity,
+                timePerPrint, fees, structures.overrideIdFor(metadata.blueprintID()));
+        return new ProductionBuildResult(node, materials);
     }
 
-    private long calculateTime(PrintMetadata metadata, int te, long runs) {
+    private JobFees calculateFees(StructureSettings structureSettings, PrintMetadata metadata,
+                                 List<MaterialInput> inputs, long runs, int prints) {
+        Double systemIndex = industryCatalog.getSystemIndex(structureSettings.systemID(), metadata.activityID());
+        if (systemIndex == null) {
+            throw new IllegalStateException("Missing system cost index for system ID: "
+                    + structureSettings.systemID() + ", activity ID: " + metadata.activityID());
+        }
+
+        double estimatedValuePerPrint = jobFeeCalculator.estimateProductionValue(inputs, runs);
+        return jobFeeCalculator.calculateFees(estimatedValuePerPrint, prints,
+                systemIndex, structureSettings.costModifier(), structureSettings.taxRate());
+    }
+
+    private long calculateTime(PrintMetadata metadata, int te, long runs, double structureTimeModifier) {
         int industryLevel = 5;
         boolean manufacturing = metadata.activityID() == 1;
         double timeFactor = manufacturing ? 1.0 - te / 100.0 : 1.0;
         double skillFactor = manufacturing ? 1.0 - 0.04 * industryLevel : 1.0;
 
-        return (long) Math.ceil(runs * metadata.activityTime() * timeFactor * skillFactor);
+        return (long) Math.ceil(runs * metadata.activityTime() * timeFactor * skillFactor * structureTimeModifier);
     }
 
 }

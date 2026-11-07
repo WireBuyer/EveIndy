@@ -2,6 +2,8 @@ package com.wirebuyer.eveindy_backend.industry.repo;
 
 import com.wirebuyer.eveindy_backend.industry.domain.MaterialInput;
 import com.wirebuyer.eveindy_backend.industry.domain.PrintMetadata;
+import com.wirebuyer.eveindy_backend.industry.domain.RigEffect;
+import com.wirebuyer.eveindy_backend.industry.domain.ScienceRigEffect;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -21,6 +23,7 @@ public class IndustryRepository {
         return jdbcClient.sql("""
                 SELECT p.typeID AS blueprintID,
                        p.productTypeID AS productID,
+                       prod.groupID AS productGroupID,
                        p.activityID,
                        bp.typeName AS blueprintName,
                        prod.typeName AS productName,
@@ -34,6 +37,46 @@ public class IndustryRepository {
                   AND bp.published = 1
                   AND prod.published = 1
                 """).query(PrintMetadata.class).list();
+    }
+
+    public List<RigEffect> loadRigEffects() {
+        return jdbcClient.sql("""
+                SELECT r.rigTypeID,
+                       CASE r.activityKey
+                           WHEN 'manufacturing' THEN 1
+                           WHEN 'reaction' THEN 11
+                       END AS activityID,
+                       r.bonusType,
+                       r.productGroupID,
+                       m.metaGroupID
+                FROM rigAffectedProductGroups r
+                JOIN invMetaTypes m ON m.typeID = r.rigTypeID
+                JOIN invTypes t ON t.typeID = r.rigTypeID
+                WHERE t.published = 1
+                  AND r.activityKey IN ('manufacturing', 'reaction')
+                  AND r.bonusType IN ('material', 'time')
+                """).query(RigEffect.class).list();
+    }
+
+    public List<ScienceRigEffect> loadScienceRigEffects() {
+        return jdbcClient.sql("""
+                SELECT DISTINCT r.rigTypeID,
+                       CASE r.activityKey
+                           WHEN 'research_time' THEN 3
+                           WHEN 'research_material' THEN 4
+                           WHEN 'copying' THEN 5
+                           WHEN 'invention' THEN 8
+                       END AS activityID,
+                       r.bonusType,
+                       m.metaGroupID
+                FROM rigIndustryModifierSources r
+                JOIN invTypes t ON t.typeID = r.rigTypeID
+                JOIN invMetaTypes m ON m.typeID = r.rigTypeID
+                WHERE t.published = 1
+                  AND m.metaGroupID IN (53, 54)
+                  AND r.activityKey IN ('research_time', 'research_material', 'copying', 'invention')
+                  AND r.bonusType IN ('time', 'cost')
+                """).query(ScienceRigEffect.class).list();
     }
 
     public List<MaterialInput> loadMaterialInputs() {

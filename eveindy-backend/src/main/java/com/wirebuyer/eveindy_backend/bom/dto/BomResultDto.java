@@ -10,7 +10,8 @@ import java.util.Map;
 // API response with builds grouped by depth and a shopping list.
 public record BomResultDto(
         Map<Integer, List<BomNodeDto>> builds,
-        List<MaterialTotal> shoppingList
+        List<MaterialTotal> shoppingList,
+        double totalFee
 ) {
     public static BomResultDto from(BomResult result) {
         Map<Integer, List<BomNodeDto>> builds = new LinkedHashMap<>();
@@ -22,6 +23,6 @@ public record BomResultDto(
             builds.put(layer.getKey(), nodes);
         }
 
-        return new BomResultDto(builds, result.shoppingList());
+        return new BomResultDto(builds, result.shoppingList(), result.totalFee());
     }
 }

@@ -1,6 +1,7 @@
 package com.wirebuyer.eveindy_backend.plan.entity;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.wirebuyer.eveindy_backend.structures.entity.StructureEntity;
 import jakarta.persistence.*;
 import org.hibernate.annotations.OnDelete;
 import org.hibernate.annotations.OnDeleteAction;
@@ -23,6 +24,12 @@ public class ChildOverrideEntity {
     @JoinColumn(name = "plan_id", nullable = false)
     @OnDelete(action = OnDeleteAction.CASCADE)
     private PlanEntity plan;
+
+    @JsonIgnore
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "structure_id", nullable = true)
+    @OnDelete(action = OnDeleteAction.SET_NULL)
+    private StructureEntity structure;
 
     @Column(name = "blueprint_id", nullable = false)
     private int blueprintID;
@@ -50,6 +57,14 @@ public class ChildOverrideEntity {
 
     public PlanEntity getPlan() {
         return plan;
+    }
+
+    public StructureEntity getStructure() {
+        return structure;
+    }
+
+    public void setStructure(StructureEntity structure) {
+        this.structure = structure;
     }
 
     public int getBlueprintID() {

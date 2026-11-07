@@ -1,7 +1,10 @@
 package com.wirebuyer.eveindy_backend.bom.dto;
 
 import com.wirebuyer.eveindy_backend.bom.domain.BomNode;
+import com.wirebuyer.eveindy_backend.fees.JobFees;
 import com.wirebuyer.eveindy_backend.industry.domain.PrintMetadata;
+
+import java.util.UUID;
 
 // Calculated build fields exposed to the frontend.
 public record BomNodeDto(
@@ -16,7 +19,9 @@ public record BomNodeDto(
         int prints,
         long requiredQuantity,
         long producedQuantity,
-        long timePerPrint
+        long timePerPrint,
+        JobFees fees,
+        UUID structureOverrideId
 ) {
     public static BomNodeDto from(BomNode node) {
         PrintMetadata metadata = node.metadata();
@@ -32,6 +37,8 @@ public record BomNodeDto(
                 node.prints(),
                 node.requiredQuantity(),
                 node.producedQuantity(),
-                node.timePerPrint());
+                node.timePerPrint(),
+                node.fees(),
+                node.structureOverrideId());
     }
 }

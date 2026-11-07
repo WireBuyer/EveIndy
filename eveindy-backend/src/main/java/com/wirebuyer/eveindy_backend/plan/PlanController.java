@@ -6,9 +6,11 @@ import com.wirebuyer.eveindy_backend.plan.dto.PlanDto;
 import com.wirebuyer.eveindy_backend.plan.dto.RootPrintDto;
 import com.wirebuyer.eveindy_backend.plan.dto.UpdateBuyPrintsRequest;
 import com.wirebuyer.eveindy_backend.plan.dto.UpdatePrintOverridesRequest;
-import com.wirebuyer.eveindy_backend.plan.entity.PlanEntity;
+import com.wirebuyer.eveindy_backend.plan.dto.UpdateDefaultStructuresRequest;
 import com.wirebuyer.eveindy_backend.security.EveOAuth2User;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
@@ -44,9 +46,10 @@ public class PlanController {
     // Create a plan for the authenticated user.
     @PostMapping("")
     @ResponseStatus(HttpStatus.CREATED)
-    public PlanEntity createPlan(@AuthenticationPrincipal EveOAuth2User principal,
-                                           @Valid @RequestBody PlanEntity input) {
-        return planService.createPlan(userId(principal), input.getName(), input.getDescription());
+    public PlanListDto createPlan(@AuthenticationPrincipal EveOAuth2User principal,
+                                 @RequestParam @NotBlank @Size(max = 75) String name,
+                                 @RequestParam(required = false) @Size(max = 100) String description) {
+        return PlanListDto.from(planService.createPlan(userId(principal), name, description));
     }
 
     // Get an owned plan's data.
@@ -55,11 +58,27 @@ public class PlanController {
         return planService.getPlan(userId(principal), planId);
     }
 
-    // Update an owned plan's name and description.
-    @PutMapping("/{planId}")
-    public PlanEntity updatePlan(@AuthenticationPrincipal EveOAuth2User principal, @PathVariable UUID planId,
-                             @Valid @RequestBody PlanEntity input) {
-        return planService.updatePlan(userId(principal), planId, input.getName(), input.getDescription());
+    // Update only the supplied metadata fields of an owned plan.
+    @PatchMapping("/{planId}")
+    public PlanListDto updatePlan(@AuthenticationPrincipal EveOAuth2User principal, @PathVariable UUID planId,
+                                 @RequestParam(required = false) @Size(max = 75) String name,
+                                 @RequestParam(required = false) @Size(max = 100) String description) {
+        if (name == null && description == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "At least one of name or description must be provided");
+        }
+        if (name != null && name.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Name must not be blank");
+        }
+        return PlanListDto.from(planService.updatePlan(userId(principal), planId, name, description));
+    }
+
+    @PutMapping("/{planId}/default-structures")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void updateDefaultStructures(@AuthenticationPrincipal EveOAuth2User principal, @PathVariable UUID planId,
+                                        @Valid @RequestBody UpdateDefaultStructuresRequest input) {
+        planService.updateDefaultStructures(userId(principal), planId,
+                input.defaultManufacturingStructureId(), input.defaultReactionStructureId());
     }
 
     // Delete an owned plan.

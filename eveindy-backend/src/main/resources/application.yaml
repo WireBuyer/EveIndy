@@ -44,7 +44,7 @@ spring:
 # Read-only SQLite reference data, wired by industry.SdeDataSourceConfig.
 app:
   sde-db:
-    jdbc-url: jdbc:sqlite:file:./src/main/resources/eve.db?mode=ro
+    url: jdbc:sqlite:file:./src/main/resources/eve.db?mode=ro
     driver-class-name: org.sqlite.JDBC
 
 server:
