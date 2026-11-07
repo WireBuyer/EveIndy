@@ -12,7 +12,7 @@ import {
   Text,
   Title,
 } from "@mantine/core";
-import type { BomResponse } from "../../plans/bom";
+import type { BomResponse } from "../bom";
 import { formatDuration } from "../formatDuration";
 import {
   buildSettingFields,

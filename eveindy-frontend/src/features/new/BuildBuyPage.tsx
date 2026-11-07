@@ -80,7 +80,7 @@ function BuildBuyEditor({
     let persisted = false;
 
     try {
-      await apiFetch(`/api/plan/${encodeURIComponent(planId)}/buy-prints`, {
+      await apiFetch(`/api/plans/${encodeURIComponent(planId)}/buy-prints`, {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",

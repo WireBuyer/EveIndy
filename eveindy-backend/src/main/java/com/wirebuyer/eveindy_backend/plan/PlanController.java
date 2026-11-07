@@ -21,7 +21,7 @@ import java.util.Map;
 import java.util.UUID;
 
 @RestController
-@RequestMapping("/api/plan")
+@RequestMapping("/api/plans")
 public class PlanController {
 
     private final PlanService planService;

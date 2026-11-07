@@ -15,7 +15,7 @@ export async function loadPlan({
   request,
 }: LoaderFunctionArgs): Promise<PlanResponse> {
   const response = await apiFetch(
-    `/api/plan/${encodeURIComponent(params.planId!)}`,
+    `/api/plans/${encodeURIComponent(params.planId!)}`,
     {
       signal: request.signal,
     },

@@ -13,7 +13,7 @@ function App() {
         <Group justify="space-between" px="lg" py="md">
           <Group gap="sm">
             <ThemeIcon>E</ThemeIcon>
-            <Text component={Link} to="/plan/" c="inherit">
+            <Text component={Link} to="/plans/" c="inherit">
               Eveindy
             </Text>
           </Group>

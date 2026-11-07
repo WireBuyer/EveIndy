@@ -32,11 +32,11 @@ The user entity, repository, and OAuth service are named `EveUser`,
 
 | Method | Route            | Behavior                                                                                                   |
 | ------ | ---------------- | ---------------------------------------------------------------------------------------------------------- |
-| GET    | `/api/plan`      | `200` with the user's plan summaries (`id`, `name`, `description`) ordered by name; an empty list is `[]`. |
-| GET    | `/api/plan/{id}` | `200` with the owned plan and its root prints.                                                             |
-| POST   | `/api/plan`      | Create metadata; `201` with the saved plan summary (`id`, `name`, `description`).                           |
-| PATCH  | `/api/plan/{id}` | Update the supplied name and/or description; `200` with the saved plan summary.                           |
-| DELETE | `/api/plan/{id}` | Permanently delete the owned plan; `204`, without deleting its user.                                       |
+| GET    | `/api/plans`      | `200` with the user's plan summaries (`id`, `name`, `description`) ordered by name; an empty list is `[]`. |
+| GET    | `/api/plans/{id}` | `200` with the owned plan and its root prints.                                                             |
+| POST   | `/api/plans`      | Create metadata; `201` with the saved plan summary (`id`, `name`, `description`).                           |
+| PATCH  | `/api/plans/{id}` | Update the supplied name and/or description; `200` with the saved plan summary.                           |
+| DELETE | `/api/plans/{id}` | Permanently delete the owned plan; `204`, without deleting its user.                                       |
 
 POST and PATCH accept `name` and `description` as query parameters or URL-encoded
 form fields (`Content-Type: application/x-www-form-urlencoded`), for example:
@@ -78,8 +78,8 @@ using the plan ID and blueprint ID.
 
 | Method | Route                                     | Behavior                               |
 | ------ | ----------------------------------------- | -------------------------------------- |
-| POST   | `/api/plan/{planId}/root-prints`          | Add a root; `201` with the saved root. |
-| DELETE | `/api/plan/{planId}/root-prints/{rootId}` | Delete the root; `204`.                |
+| POST   | `/api/plans/{planId}/root-prints`          | Add a root; `201` with the saved root. |
+| DELETE | `/api/plans/{planId}/root-prints/{rootId}` | Delete the root; `204`.                |
 
 `planId` is the plan UUID; `rootId` is the root's integer blueprint ID.
 
@@ -119,8 +119,8 @@ components remain saved; removing the last root deletes all buy selections.
 
 | Method | Route                            | Behavior                                                                                                   |
 | ------ | -------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| GET    | `/api/plan/{planId}/buy-options` | Return selectable descendants and their saved choices grouped by depth, ordered by depth and blueprint ID. |
-| PATCH  | `/api/plan/{planId}/buy-prints`  | Apply a batch of choices; return `204`.                                                                    |
+| GET    | `/api/plans/{planId}/buy-options` | Return selectable descendants and their saved choices grouped by depth, ordered by depth and blueprint ID. |
+| PATCH  | `/api/plans/{planId}/buy-prints`  | Apply a batch of choices; return `204`.                                                                    |
 
 GET returns an object keyed by depth, with each value a list of objects containing
 `blueprintID`, `blueprintName`, and `buy`. Depths are ordered numerically, and each
@@ -148,7 +148,7 @@ endpoints.
 
 ## Batch print settings
 
-PATCH `/api/plan/{planId}/print-settings` updates root and child settings together
+PATCH `/api/plans/{planId}/print-settings` updates root and child settings together
 and returns `204`. Both lists are required and may be empty. Each submitted row
 must include all its settings; rows omitted from the request remain unchanged.
 

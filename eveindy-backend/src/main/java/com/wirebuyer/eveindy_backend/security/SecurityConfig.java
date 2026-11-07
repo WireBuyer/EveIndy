@@ -20,7 +20,7 @@ public class SecurityConfig {
     public SecurityFilterChain filterChain(HttpSecurity http, EveUserService eveUserService) {
         var paths = PathPatternRequestMatcher.withDefaults();
         var protectedRequests = new OrRequestMatcher(
-                paths.matcher("/api/plan/**"),
+                paths.matcher("/api/plans/**"),
                 paths.matcher("/api/structures/**"),
                 paths.matcher("/api/calculate")
         );

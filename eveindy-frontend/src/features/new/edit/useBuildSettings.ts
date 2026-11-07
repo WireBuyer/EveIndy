@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useRevalidator } from "react-router";
 import { ApiError, apiFetch } from "../../../lib/api";
-import type { BomNodeDto, BomResponse } from "../../plans/bom";
+import type { BomNodeDto, BomResponse } from "../bom";
 
 export const buildSettingFields = [
   { field: "me", label: "ME", min: 0, max: 10, step: 1 },
@@ -123,7 +123,7 @@ export function useBuildSettings(planId: string, baseline: BomResponse) {
 
     try {
       await apiFetch(
-        `/api/plan/${encodeURIComponent(planId)}/print-settings`,
+        `/api/plans/${encodeURIComponent(planId)}/print-settings`,
         {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },

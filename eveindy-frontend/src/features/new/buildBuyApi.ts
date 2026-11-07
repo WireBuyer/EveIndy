@@ -14,7 +14,7 @@ export async function fetchBuyOptions(
   pagePath?: string,
 ): Promise<BuyOptionsByDepth> {
   const response = await apiFetch(
-    `/api/plan/${encodeURIComponent(planId)}/buy-options`,
+    `/api/plans/${encodeURIComponent(planId)}/buy-options`,
     { signal },
     { pagePath },
   );

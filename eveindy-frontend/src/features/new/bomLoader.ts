@@ -1,6 +1,6 @@
 import type { LoaderFunctionArgs } from "react-router";
 import { apiFetch } from "../../lib/api";
-import type { BomResponse } from "../plans/bom";
+import type { BomResponse } from "./bom";
 
 export async function loadBom({
   params,

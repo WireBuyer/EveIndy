@@ -5,7 +5,6 @@ import { loadBom } from "./features/new/bomLoader";
 import { loadBuildBuy } from "./features/new/buildBuyLoader";
 import { loadPlan } from "./features/new/planLoader";
 import PlanLoadError from "./features/new/PlanLoadError";
-import PlanLayout from "./features/plans/PlanLayout";
 import NotFound from "./pages/NotFound";
 import PageLoading from "./pages/PageLoading";
 
@@ -21,15 +20,14 @@ const router = createBrowserRouter([
     path: "/",
     element: <App />,
     children: [
-      { index: true, element: <Navigate to="/plan/" replace /> },
-      { path: "plans", element: <Navigate to="/plan/" replace /> },
+      { index: true, element: <Navigate to="/plans/" replace /> },
       {
-        path: "plan",
+        path: "plans",
         ...lazyPage(() => import("./features/new/PlanListPage")),
       },
       {
         id: "plan",
-        path: "plan/:planId",
+        path: "plans/:planId",
         errorElement: <PlanLoadError />,
         ...lazyPage(() => import("./features/new/PlanLayout")),
         children: [
@@ -57,25 +55,6 @@ const router = createBrowserRouter([
                 ...lazyPage(() => import("./features/new/ShoppingListPage")),
               },
             ],
-          },
-        ],
-      },
-      { path: "oldplan", element: <Navigate to="/oldplan/1/" replace /> },
-      {
-        path: "oldplan/:planId",
-        element: <PlanLayout />,
-        children: [
-          {
-            index: true,
-            ...lazyPage(() => import("./features/plans/Plans")),
-          },
-          {
-            path: "edit",
-            ...lazyPage(() => import("./features/plans/EditPage")),
-          },
-          {
-            path: "shopping",
-            ...lazyPage(() => import("./features/plans/ShoppingListPage")),
           },
         ],
       },

@@ -20,7 +20,7 @@ function UserPlans() {
     async function loadPlans() {
       try {
         const response = await apiFetch(
-          "/api/plan",
+          "/api/plans",
           { signal: controller.signal },
           { redirectOnHttpError: false },
         );
@@ -45,7 +45,7 @@ function UserPlans() {
         <Card
           key={plan.id}
           component={Link}
-          to={`/plan/${encodeURIComponent(plan.id)}/`}
+          to={`/plans/${encodeURIComponent(plan.id)}/`}
           data-plan-id={plan.id}
           withBorder
           style={{ cursor: "pointer", textAlign: "left" }}

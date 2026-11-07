@@ -31,7 +31,7 @@ function BlueprintsArea() {
     if (!planId || !name || duplicate) return;
 
     try {
-      await apiFetch(`/api/plan/${encodeURIComponent(planId)}/root-prints`, {
+      await apiFetch(`/api/plans/${encodeURIComponent(planId)}/root-prints`, {
         method: "POST",
         body: name,
       });
@@ -47,7 +47,7 @@ function BlueprintsArea() {
 
     try {
       await apiFetch(
-        `/api/plan/${encodeURIComponent(planId)}/root-prints/${id}`,
+        `/api/plans/${encodeURIComponent(planId)}/root-prints/${id}`,
         {
           method: "DELETE",
         },

@@ -112,7 +112,7 @@ class PlanIntegrationTests {
         service.createPlan(owner(OTHER_USER_ID).getId(), "Someone else's plan", null);
         PlanEntity ownPlan = createPlan("My plan", null);
 
-        mvc.perform(get("/api/plan").with(user()))
+        mvc.perform(get("/api/plans").with(user()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(1)))
                 .andExpect(jsonPath("$[0].id").value(ownPlan.getId().toString()));
@@ -120,7 +120,7 @@ class PlanIntegrationTests {
 
     @Test
     void createsPlanFromFormParametersAndReturnsSummary() throws Exception {
-        mvc.perform(post("/api/plan").with(user()).with(csrfHeader())
+        mvc.perform(post("/api/plans").with(user()).with(csrfHeader())
                         .contentType(MediaType.APPLICATION_FORM_URLENCODED)
                         .param("name", "  Production  ")
                         .param("description", "Ship builds"))
@@ -142,7 +142,7 @@ class PlanIntegrationTests {
         PlanEntity plan = createPlan("Original", "Before");
         rootPrintService.addRootPrint(owner(USER_ID).getId(), plan.getId(), "Vexor Blueprint");
 
-        mvc.perform(patch("/api/plan/{planId}", plan.getId()).with(user()).with(csrfHeader())
+        mvc.perform(patch("/api/plans/{planId}", plan.getId()).with(user()).with(csrfHeader())
                         .contentType(MediaType.APPLICATION_FORM_URLENCODED)
                         .content("name=Renamed+plan&description=Updated"))
                 .andExpect(status().isOk())
@@ -154,7 +154,7 @@ class PlanIntegrationTests {
         assertThat(updated.getName()).isEqualTo("Renamed plan");
         assertThat(updated.getDescription()).isEqualTo("Updated");
 
-        mvc.perform(patch("/api/plan/{planId}", plan.getId()).with(user()).with(csrfHeader())
+        mvc.perform(patch("/api/plans/{planId}", plan.getId()).with(user()).with(csrfHeader())
                         .queryParam("name", "  Name only  "))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("Name only"))
@@ -163,7 +163,7 @@ class PlanIntegrationTests {
         assertThat(renamed.getName()).isEqualTo("Name only");
         assertThat(renamed.getDescription()).isEqualTo("Updated");
 
-        mvc.perform(patch("/api/plan/{planId}", plan.getId()).with(user()).with(csrfHeader())
+        mvc.perform(patch("/api/plans/{planId}", plan.getId()).with(user()).with(csrfHeader())
                         .queryParam("description", "Description only"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("Name only"))
@@ -172,7 +172,7 @@ class PlanIntegrationTests {
         assertThat(described.getName()).isEqualTo("Name only");
         assertThat(described.getDescription()).isEqualTo("Description only");
 
-        mvc.perform(patch("/api/plan/{planId}", plan.getId()).with(user()).with(csrfHeader())
+        mvc.perform(patch("/api/plans/{planId}", plan.getId()).with(user()).with(csrfHeader())
                         .contentType(MediaType.APPLICATION_FORM_URLENCODED)
                         .content("description="))
                 .andExpect(status().isOk())
@@ -181,7 +181,7 @@ class PlanIntegrationTests {
         assertThat(cleared.getName()).isEqualTo("Name only");
         assertThat(cleared.getDescription()).isNull();
 
-        mvc.perform(post("/api/plan").with(user()).with(csrfHeader())
+        mvc.perform(post("/api/plans").with(user()).with(csrfHeader())
                         .queryParam("name", "Another plan"))
                 .andExpect(status().isCreated());
     }
@@ -190,28 +190,28 @@ class PlanIntegrationTests {
     void rejectsInvalidMetadataParametersWithoutChangingPlans() throws Exception {
         PlanEntity plan = createPlan("Keep", "Original description");
 
-        mvc.perform(post("/api/plan").with(user()).with(csrfHeader()))
+        mvc.perform(post("/api/plans").with(user()).with(csrfHeader()))
                 .andExpect(status().isBadRequest());
-        mvc.perform(patch("/api/plan/{planId}", plan.getId()).with(user()).with(csrfHeader()))
+        mvc.perform(patch("/api/plans/{planId}", plan.getId()).with(user()).with(csrfHeader()))
                 .andExpect(status().isBadRequest());
-        mvc.perform(patch("/api/plan/{planId}", plan.getId()).with(user()).with(csrfHeader())
+        mvc.perform(patch("/api/plans/{planId}", plan.getId()).with(user()).with(csrfHeader())
                         .param("name", "").param("description", ""))
                 .andExpect(status().isBadRequest());
         for (String invalidName : List.of("", "   ", "x".repeat(76))) {
-            mvc.perform(post("/api/plan").with(user()).with(csrfHeader())
+            mvc.perform(post("/api/plans").with(user()).with(csrfHeader())
                             .param("name", invalidName))
                     .andExpect(status().isBadRequest());
-            mvc.perform(patch("/api/plan/{planId}", plan.getId()).with(user()).with(csrfHeader())
+            mvc.perform(patch("/api/plans/{planId}", plan.getId()).with(user()).with(csrfHeader())
                             .param("name", invalidName))
                     .andExpect(status().isBadRequest());
         }
-        mvc.perform(post("/api/plan").with(user()).with(csrfHeader())
+        mvc.perform(post("/api/plans").with(user()).with(csrfHeader())
                         .param("name", "Valid").param("description", "x".repeat(101)))
                 .andExpect(status().isBadRequest());
-        mvc.perform(patch("/api/plan/{planId}", plan.getId()).with(user()).with(csrfHeader())
+        mvc.perform(patch("/api/plans/{planId}", plan.getId()).with(user()).with(csrfHeader())
                         .param("name", "Valid").param("description", "x".repeat(101)))
                 .andExpect(status().isBadRequest());
-        mvc.perform(patch("/api/plan/{planId}", plan.getId()).with(user()).with(csrfHeader())
+        mvc.perform(patch("/api/plans/{planId}", plan.getId()).with(user()).with(csrfHeader())
                         .param("description", "x".repeat(101)))
                 .andExpect(status().isBadRequest());
 
@@ -263,29 +263,29 @@ class PlanIntegrationTests {
 
     @Test
     void requiresAuthenticationForEveryEndpoint() throws Exception {
-        mvc.perform(get("/api/plan")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/plans")).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/calculate").param("planId", UUID.randomUUID().toString()))
                 .andExpect(status().isUnauthorized());
         mvc.perform(get("/api/calculate").param("planId", "invalid-id"))
                 .andExpect(status().isUnauthorized());
-        mvc.perform(post("/api/plan").with(csrfHeader()))
+        mvc.perform(post("/api/plans").with(csrfHeader()))
                 .andExpect(status().isUnauthorized());
-        mvc.perform(patch("/api/plan/{id}", UUID.randomUUID()).with(csrfHeader()))
+        mvc.perform(patch("/api/plans/{id}", UUID.randomUUID()).with(csrfHeader()))
                 .andExpect(status().isUnauthorized());
-        mvc.perform(delete("/api/plan/{id}", UUID.randomUUID()).with(csrfHeader()))
+        mvc.perform(delete("/api/plans/{id}", UUID.randomUUID()).with(csrfHeader()))
                 .andExpect(status().isUnauthorized());
     }
 
     @Test
     void requiresValidCsrfTokensForWrites() throws Exception {
         PlanEntity existing = createPlan("Keep", null);
-        mvc.perform(post("/api/plan").with(user()))
+        mvc.perform(post("/api/plans").with(user()))
                 .andExpect(status().isForbidden());
-        mvc.perform(patch("/api/plan/{id}", existing.getId()).with(user()))
+        mvc.perform(patch("/api/plans/{id}", existing.getId()).with(user()))
                 .andExpect(status().isForbidden());
-        mvc.perform(delete("/api/plan/{id}", existing.getId()).with(user()))
+        mvc.perform(delete("/api/plans/{id}", existing.getId()).with(user()))
                 .andExpect(status().isForbidden());
-        mvc.perform(delete("/api/plan/{id}", existing.getId()).with(user())
+        mvc.perform(delete("/api/plans/{id}", existing.getId()).with(user())
                         .cookie(new Cookie("XSRF-TOKEN", "expected-token"))
                         .header("X-XSRF-TOKEN", "invalid-token"))
                 .andExpect(status().isForbidden());
