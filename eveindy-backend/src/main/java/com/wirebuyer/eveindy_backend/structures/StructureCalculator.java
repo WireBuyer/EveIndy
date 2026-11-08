@@ -31,14 +31,20 @@ public class StructureCalculator {
         this.industryCatalog = industryCatalog;
     }
 
-    public StructureSettings calculate(StructureEntity profile, int activityID, int productGroupID) {
-        if (profile == null) {
+    public StructureSettings calculate(StructureEntity structureProfile, int activityID, int productGroupID) {
+        if (structureProfile == null) {
             return JITA_STATION;
         }
 
-        int structureTypeID = profile.getStructureTypeID();
-        Set<Integer> rigTypeIDs = profile.getRigTypeIDs();
-        String security = profile.getSecurity();
+        int systemID = structureProfile.getSystemID() == null ? JITA_STATION.systemID() : structureProfile.getSystemID();
+        // structures cannot use rigs but keep the tax rate in case there's a reduction
+        if (structureProfile.getStructureTypeID() == 0) {
+            return new StructureSettings(systemID, structureProfile.getTaxRate(), 1.0, 1.0, 1.0);
+        }
+
+        String security = industryCatalog.getSystemSecurity(systemID);
+        int structureTypeID = structureProfile.getStructureTypeID();
+        Set<Integer> rigTypeIDs = structureProfile.getRigTypeIDs();
 
         double materialModifier = structureMaterialModifier(structureTypeID, activityID)
                 * rigMaterialModifier(rigTypeIDs, security, activityID, productGroupID);
@@ -47,7 +53,7 @@ public class StructureCalculator {
         double costModifier = structureCostModifier(structureTypeID, activityID)
                 * rigCostModifier(rigTypeIDs, security, activityID);
 
-        return new StructureSettings(profile.getSystemID(), profile.getTaxRate(),
+        return new StructureSettings(systemID, structureProfile.getTaxRate(),
                 materialModifier, timeModifier, costModifier);
     }
 

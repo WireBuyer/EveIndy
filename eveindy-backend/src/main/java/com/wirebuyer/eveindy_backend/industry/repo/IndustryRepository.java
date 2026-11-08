@@ -9,7 +9,9 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
 import javax.sql.DataSource;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @Repository
 public class IndustryRepository {
@@ -17,6 +19,38 @@ public class IndustryRepository {
 
     public IndustryRepository(@Qualifier("sde") DataSource dataSource) {
         this.jdbcClient = JdbcClient.create(dataSource);
+    }
+
+    public Map<String, Integer> loadSystemIDsByName() {
+        return jdbcClient.sql("""
+                SELECT solarSystemName, solarSystemID
+                FROM mapSolarSystems
+                """).query(rows -> {
+                    Map<String, Integer> systemIDs = new HashMap<>();
+                    while (rows.next()) {
+                        systemIDs.put(rows.getString("solarSystemName"), rows.getInt("solarSystemID"));
+                    }
+                    return systemIDs;
+                });
+    }
+
+    public Map<Integer, String> loadSystemSecurity() {
+        return jdbcClient.sql("""
+                SELECT solarSystemID,
+                       CASE
+                           WHEN regionID >= 11000000 AND regionID < 12000000 THEN 'wormhole'
+                           WHEN security >= 0.45 THEN 'highsec'
+                           WHEN security > 0.0 THEN 'lowsec'
+                           ELSE 'nullsec'
+                       END AS securityCategory
+                FROM mapSolarSystems
+                """).query(rows -> {
+                    Map<Integer, String> systemSecurity = new HashMap<>();
+                    while (rows.next()) {
+                        systemSecurity.put(rows.getInt("solarSystemID"), rows.getString("securityCategory"));
+                    }
+                    return systemSecurity;
+                });
     }
 
     public List<PrintMetadata> loadPrintMetadata() {
@@ -37,6 +71,23 @@ public class IndustryRepository {
                   AND bp.published = 1
                   AND prod.published = 1
                 """).query(PrintMetadata.class).list();
+    }
+
+    public Map<Integer, String> loadRigNames() {
+        return jdbcClient.sql("""
+                SELECT t.typeID, t.typeName
+                FROM invTypes t
+                JOIN invGroups g ON g.groupID = t.groupID
+                WHERE g.categoryID = 66
+                  AND g.groupName LIKE '%Rig%'
+                  AND t.published = 1
+                """).query(rows -> {
+                    Map<Integer, String> rigNames = new HashMap<>();
+                    while (rows.next()) {
+                        rigNames.put(rows.getInt("typeID"), rows.getString("typeName"));
+                    }
+                    return rigNames;
+                });
     }
 
     public List<RigEffect> loadRigEffects() {

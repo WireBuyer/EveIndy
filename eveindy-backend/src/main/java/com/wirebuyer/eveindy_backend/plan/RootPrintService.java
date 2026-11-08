@@ -46,7 +46,7 @@ public class RootPrintService {
 
         int blueprintID;
         try {
-            blueprintID = industryCatalog.typeIDFromName(blueprintName.strip());
+            blueprintID = industryCatalog.nameToTypeID(blueprintName);
         } catch (IllegalArgumentException exception) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, exception.getMessage(), exception);
         }

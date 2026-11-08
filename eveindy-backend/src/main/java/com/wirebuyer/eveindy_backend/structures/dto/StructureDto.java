@@ -8,15 +8,14 @@ import java.util.UUID;
 public record StructureDto(
         UUID id,
         String name,
-        int structureTypeID,
-        String security,
-        int systemID,
+        String structureName,
+        String systemName,
         double taxRate,
-        Set<Integer> rigTypeIDs
+        Set<String> rigNames
 ) {
-    public static StructureDto from(StructureEntity structure) {
-        return new StructureDto(structure.getId(), structure.getName(), structure.getStructureTypeID(),
-                structure.getSecurity(), structure.getSystemID(), structure.getTaxRate(),
-                Set.copyOf(structure.getRigTypeIDs()));
+    public static StructureDto from(StructureEntity structureProfile, String structureName, String systemName,
+                                    Set<String> rigNames) {
+        return new StructureDto(structureProfile.getId(), structureProfile.getName(),
+                structureName, systemName, structureProfile.getTaxRate(), Set.copyOf(rigNames));
     }
 }

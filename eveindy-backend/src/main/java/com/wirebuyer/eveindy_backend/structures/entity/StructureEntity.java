@@ -4,7 +4,6 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.wirebuyer.eveindy_backend.security.entity.EveUser;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import org.hibernate.annotations.BatchSize;
 import org.hibernate.annotations.OnDelete;
@@ -38,13 +37,7 @@ public class StructureEntity {
     @Column(name = "structure_type_id", nullable = false)
     private int structureTypeID;
 
-    @NotBlank
-    @Column(nullable = false)
-    // TODO change to enum
-    private String security;
-
-    @NotNull
-    @Column(name = "system_id", nullable = false)
+    @Column(name = "system_id")
     private Integer systemID;
 
     @Column(name = "tax_rate", nullable = false)
@@ -63,11 +56,10 @@ public class StructureEntity {
     public StructureEntity() {
     }
 
-    public StructureEntity(EveUser user, String name, int structureTypeID, String security, int systemID) {
+    public StructureEntity(EveUser user, String name, int structureTypeID, Integer systemID) {
         this.user = user;
         this.name = name;
         this.structureTypeID = structureTypeID;
-        this.security = security;
         this.systemID = systemID;
     }
 
@@ -97,14 +89,6 @@ public class StructureEntity {
 
     public void setStructureTypeID(int structureTypeID) {
         this.structureTypeID = structureTypeID;
-    }
-
-    public String getSecurity() {
-        return security;
-    }
-
-    public void setSecurity(String security) {
-        this.security = security;
     }
 
     public Integer getSystemID() {
