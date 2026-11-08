@@ -79,11 +79,6 @@ public class StructureService {
         structureRepository.delete(findLockedOwnedStructure(userId, structureId));
     }
 
-    @Transactional
-    public void updateRigs(long userId, UUID structureId, Set<String> requestedRigNames) {
-        replaceRigs(findLockedOwnedStructure(userId, structureId), requestedRigNames);
-    }
-
     private void applySettings(StructureEntity structure, SaveStructureRequest input) {
         int structureTypeID;
         Integer systemID = null;

@@ -5,15 +5,12 @@ import com.wirebuyer.eveindy_backend.structures.dto.SaveStructureRequest;
 import com.wirebuyer.eveindy_backend.structures.dto.StructureListDto;
 import com.wirebuyer.eveindy_backend.structures.dto.StructureDto;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 
 @RestController
@@ -55,13 +52,6 @@ public class StructureController {
     public void deleteStructure(@AuthenticationPrincipal EveOAuth2User principal,
                                 @PathVariable UUID structureId) {
         structureService.deleteStructure(userId(principal), structureId);
-    }
-
-    @PutMapping("/{structureId}/rigs")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void updateRigs(@AuthenticationPrincipal EveOAuth2User principal, @PathVariable UUID structureId,
-                           @NotNull @RequestBody Set<@NotBlank String> rigNames) {
-        structureService.updateRigs(userId(principal), structureId, rigNames);
     }
 
     private long userId(EveOAuth2User principal) {
