@@ -1,3 +1,8 @@
+const errorRedirects = {
+  "/plans": "/plans/",
+  "/structures": "/structures/",
+};
+
 export class ApiError extends Error {
   status: number;
   response: Response;
@@ -41,8 +46,13 @@ export async function apiFetch(
   }: { redirectOnHttpError?: boolean; pagePath?: string } = {},
 ): Promise<Response> {
   const pathname = pagePath.replace(/\/+$/, "") || "/";
+  const redirectPath = Object.entries(errorRedirects).find(
+    ([prefix]) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+  )?.[1];
   const canRedirect =
-    redirectOnHttpError && !["/", "/plans"].includes(pathname);
+    redirectOnHttpError &&
+    redirectPath !== undefined &&
+    pathname !== redirectPath.replace(/\/+$/, "");
   const headers = new Headers(init.headers);
   const method = (init.method ?? "GET").toUpperCase();
   if (!["GET", "HEAD", "OPTIONS"].includes(method)) {
@@ -58,7 +68,7 @@ export async function apiFetch(
   } catch (error) {
     if (!isRequestCancelled(error, init.signal)) {
       console.error(error);
-      if (canRedirect) window.location.replace("/plans/");
+      if (canRedirect) window.location.replace(redirectPath);
     }
     throw error;
   }
@@ -69,6 +79,6 @@ export async function apiFetch(
   const redirected = canRedirect && ![400, 409].includes(response.status);
   const error = new ApiError(response, redirected);
   console.error(error);
-  if (redirected) window.location.replace("/plans/");
+  if (redirected) window.location.replace(redirectPath);
   throw error;
 }

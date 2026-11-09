@@ -24,6 +24,7 @@ type BuildCardProps = {
   removeDisabled?: boolean;
 };
 
+// TODO: show structure overrides for the cards. need add manufacturing/reaction filters
 function BuildCard({
   build,
   layer,

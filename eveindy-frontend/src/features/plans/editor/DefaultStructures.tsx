@@ -6,6 +6,7 @@ import type { PlanEditorData } from "./planLoader";
 
 type Defaults = PlanEditorData["plan"];
 
+// TODO: need to add filter for manufacturing/reaction structures
 function DefaultStructures({
   disabled,
   onSavingChange,
