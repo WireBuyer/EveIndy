@@ -1,10 +1,11 @@
 import type { ComponentType } from "react";
-import { createBrowserRouter } from "react-router";
+import { createBrowserRouter, redirect } from "react-router";
 import App from "./App";
+import RouteLoadError from "./components/RouteLoadError";
 import { loadBom } from "./features/plans/bomLoader";
 import { loadBuildBuy } from "./features/plans/build-buy/buildBuyLoader";
-import { loadPlan } from "./features/plans/details/planLoader";
-import PlanLoadError from "./features/plans/PlanLoadError";
+import { loadPlanEditor } from "./features/plans/editor/planLoader";
+import { loadStructure } from "./features/structures/structureLoader";
 import NotFound from "./pages/NotFound";
 import PageLoading from "./components/PageLoading";
 
@@ -30,34 +31,51 @@ const router = createBrowserRouter([
         ...lazyPage(() => import("./features/structures/StructuresPage")),
       },
       {
+        path: "research",
+        ...lazyPage(() => import("./features/research/ResearchPage")),
+      },
+      {
+        path: "structures/:structureId",
+        loader: loadStructure,
+        errorElement: <RouteLoadError title="Could not load this structure" />,
+        ...lazyPage(() => import("./features/structures/StructurePage")),
+      },
+      {
         id: "plan",
         path: "plans/:planId",
-        errorElement: <PlanLoadError />,
+        errorElement: <RouteLoadError title="Could not load this plan" />,
         ...lazyPage(() => import("./features/plans/PlanLayout")),
         children: [
           {
-            id: "plan-details",
-            index: true,
-            loader: loadPlan,
-            ...lazyPage(() => import("./features/plans/details/PlanPage")),
+            path: "edit",
+            loader: ({ params }) =>
+              redirect(`/plans/${encodeURIComponent(params.planId!)}/`),
           },
           {
             path: "buy",
             loader: loadBuildBuy,
-            ...lazyPage(() => import("./features/plans/build-buy/BuildBuyPage")),
+            ...lazyPage(
+              () => import("./features/plans/build-buy/BuildBuyPage"),
+            ),
           },
           {
             id: "bom",
             loader: loadBom,
             children: [
               {
-                path: "edit",
-                ...lazyPage(() => import("./features/plans/edit/EditPage")),
+                id: "plan-editor",
+                index: true,
+                loader: loadPlanEditor,
+                // Reload metadata on entry and plan changes; mutations refresh only the calculation.
+                shouldRevalidate: ({ currentParams, nextParams }) =>
+                  currentParams.planId !== nextParams.planId,
+                ...lazyPage(() => import("./features/plans/editor/PlanPage")),
               },
               {
                 path: "shoppinglist",
                 ...lazyPage(
-                  () => import("./features/plans/shopping-list/ShoppingListPage"),
+                  () =>
+                    import("./features/plans/shopping-list/ShoppingListPage"),
                 ),
               },
             ],

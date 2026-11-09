@@ -1,19 +1,19 @@
 import { Alert } from "@mantine/core";
 import { useRouteError } from "react-router";
-import { ApiError } from "../../lib/api";
+import { ApiError } from "../lib/api";
 
-function PlanLoadError() {
+function RouteLoadError({ title }: { title: string }) {
   const error = useRouteError();
 
   if (error instanceof ApiError && error.redirected) return null;
 
   return (
-    <Alert color="red" title="Could not load this plan" role="alert">
-      {error instanceof ApiError
+    <Alert color="red" title={title} role="alert">
+      {error instanceof Error
         ? error.message
         : "The request could not be completed."}
     </Alert>
   );
 }
 
-export default PlanLoadError;
+export default RouteLoadError;

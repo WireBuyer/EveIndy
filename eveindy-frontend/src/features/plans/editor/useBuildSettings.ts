@@ -42,7 +42,6 @@ export function useBuildSettings(planId: string, baseline: BomResponse) {
   const [rootUpdates, setRootUpdates] = useState(new Map<number, Settings>());
   const [childUpdates, setChildUpdates] = useState(new Map<number, Settings>());
   const [saving, setSaving] = useState(false);
-  const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const originalRoots = new Map<number, BomNodeDto>();
   const originalChildren = new Map<number, BomNodeDto>();
@@ -103,7 +102,6 @@ export function useBuildSettings(planId: string, baseline: BomResponse) {
       }
       return updates;
     });
-    setSaved(false);
     setError(null);
   }
 
@@ -111,14 +109,12 @@ export function useBuildSettings(planId: string, baseline: BomResponse) {
     if (saving) return;
     setRootUpdates(new Map());
     setChildUpdates(new Map());
-    setSaved(false);
     setError(null);
   }
 
   async function save() {
     if (!canSave) return;
     setSaving(true);
-    setSaved(false);
     setError(null);
 
     try {
@@ -128,15 +124,24 @@ export function useBuildSettings(planId: string, baseline: BomResponse) {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            roots: [...rootUpdates.values()],
-            children: [...childUpdates.values()],
+            roots: [...rootUpdates.values()].map((settings) => ({
+              ...settings,
+              structureId:
+                originalRoots.get(settings.blueprintID)?.structureOverrideId ??
+                null,
+            })),
+            children: [...childUpdates.values()].map((settings) => ({
+              ...settings,
+              structureId:
+                originalChildren.get(settings.blueprintID)
+                  ?.structureOverrideId ?? null,
+            })),
           }),
         },
       );
       await revalidator.revalidate();
       setRootUpdates(new Map());
       setChildUpdates(new Map());
-      setSaved(true);
     } catch (error) {
       if (error instanceof ApiError && error.redirected) {
         return;
@@ -158,7 +163,6 @@ export function useBuildSettings(planId: string, baseline: BomResponse) {
     status: {
       saving,
       error,
-      saved,
       canSave,
       hasErrors,
     },

@@ -1,3 +1,10 @@
+export type JobFees = {
+  sccFee: number;
+  systemFee: number;
+  facilityTax: number;
+  total: number;
+};
+
 export type BomNodeDto = {
   blueprintID: number;
   productID: number;
@@ -11,6 +18,8 @@ export type BomNodeDto = {
   requiredQuantity: number;
   producedQuantity: number;
   timePerPrint: number;
+  fees: JobFees;
+  structureOverrideId: string | null;
 };
 
 export type MaterialTotal = {
@@ -23,4 +32,5 @@ export type MaterialTotal = {
 export type BomResponse = {
   builds: Record<number, BomNodeDto[]>;
   shoppingList: MaterialTotal[];
+  totalFee: number;
 };

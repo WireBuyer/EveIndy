@@ -33,7 +33,7 @@ function BuildBuyEditor({
   const [saved, setSaved] = useState(false);
 
   const allOptions = Object.values(options).flat();
-  const depths = Object.keys(options).sort((a, b) => Number(a) - Number(b));
+  const depths = Object.keys(options);
   const visibleLayer = depths.some((depth) => depth === activeLayer)
     ? activeLayer
     : (depths[0] ?? null);

@@ -18,6 +18,12 @@ function HomePage() {
             View structure profiles.
           </Text>
         </Card>
+        <Card component={Link} to="/research/" withBorder padding="lg">
+          <Text fw={600}>Research</Text>
+          <Text size="sm" c="dimmed">
+            Research calculator.
+          </Text>
+        </Card>
       </SimpleGrid>
     </Stack>
   );
