@@ -18,12 +18,14 @@ public class JobFeeCalculator {
 
     public double estimateProductionValue(List<MaterialInput> inputs, long runs) {
         double estimatedValuePerPrint = 0.0;
+        // TODO: add an error logger here for missing adjusted prices. sometimes the api is bugged
+        // for now just default to 0
+        // if (adjustedPrice == null) {
+        //     throw new IllegalStateException("Missing adjusted price for material type ID: "
+        //             + input.materialTypeID() + ", blueprint ID: " + input.blueprintID());
+        //     }
         for (MaterialInput input : inputs) {
-            Double adjustedPrice = industryCatalog.getAdjustedPrice(input.materialTypeID());
-            if (adjustedPrice == null) {
-                throw new IllegalStateException("Missing adjusted price for material type ID: "
-                        + input.materialTypeID() + ", blueprint ID: " + input.blueprintID());
-            }
+            double adjustedPrice = industryCatalog.getAdjustedPrice(input.materialTypeID());
             estimatedValuePerPrint += input.baseQuantity() * (double) runs * adjustedPrice;
         }
 

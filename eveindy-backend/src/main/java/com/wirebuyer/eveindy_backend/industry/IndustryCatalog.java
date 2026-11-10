@@ -124,8 +124,8 @@ public class IndustryCatalog {
         }
     }
 
-    public Double getAdjustedPrice(int typeID) {
-        return adjustedPrices.get(typeID);
+    public double getAdjustedPrice(int typeID) {
+        return adjustedPrices.getOrDefault(typeID, 0.0);
     }
 
     public Double getSystemIndex(int systemID, int activityID) {

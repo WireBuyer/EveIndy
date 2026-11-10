@@ -59,6 +59,7 @@ public class StructureService {
         return toDto(getStructuresWithRigs(userId, Set.of(structureId)).get(structureId));
     }
 
+    // TODO: need validation to ensure rigs are valid for the structure type
     @Transactional
     public StructureDto createStructure(long userId, SaveStructureRequest input) {
         StructureEntity structure = new StructureEntity();

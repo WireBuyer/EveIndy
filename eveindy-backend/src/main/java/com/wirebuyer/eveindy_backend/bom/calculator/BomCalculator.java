@@ -89,8 +89,10 @@ public class BomCalculator {
             }
 
             long requiredQuantity = materialTotal.quantity();
-            int me = 0;
-            int te = 0;
+            // TODO: let the user set a default me/te in a plan instead of hardcoding
+            //  overrides will still override their chosen default
+            int me = 10;
+            int te = 20;
             int prints = 1;
             // apply child print overrides when provided
             ChildOverrideEntity override = childOverrides.get(metadata.blueprintID());
