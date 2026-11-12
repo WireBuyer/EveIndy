@@ -1,5 +1,6 @@
 package com.wirebuyer.eveindy_backend.plan;
 
+import com.wirebuyer.eveindy_backend.industry.domain.Activity;
 import com.wirebuyer.eveindy_backend.structures.entity.StructureEntity;
 
 import java.util.Map;
@@ -14,14 +15,14 @@ public record StructureAssignments(
         overrides = Map.copyOf(overrides);
     }
 
-    public StructureEntity getStructure(int blueprintID, int activityID) {
+    public StructureEntity getStructure(int blueprintID, Activity activity) {
         StructureEntity override = overrides.get(blueprintID);
         if (override != null) {
             return override;
         }
-        return switch (activityID) {
-            case 1 -> defaultManufacturingStructure;
-            case 11 -> defaultReactionStructure;
+        return switch (activity) {
+            case MANUFACTURING -> defaultManufacturingStructure;
+            case REACTION -> defaultReactionStructure;
             // TODO: make this throw later
             default -> null;
         };

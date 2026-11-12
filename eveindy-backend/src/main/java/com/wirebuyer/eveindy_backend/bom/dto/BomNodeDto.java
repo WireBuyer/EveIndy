@@ -2,6 +2,7 @@ package com.wirebuyer.eveindy_backend.bom.dto;
 
 import com.wirebuyer.eveindy_backend.bom.domain.BomNode;
 import com.wirebuyer.eveindy_backend.fees.JobFees;
+import com.wirebuyer.eveindy_backend.industry.domain.Activity;
 import com.wirebuyer.eveindy_backend.industry.domain.PrintMetadata;
 
 import java.util.UUID;
@@ -10,7 +11,7 @@ import java.util.UUID;
 public record BomNodeDto(
         int blueprintID,
         int productID,
-        int activityID,
+        Activity activityID,
         String blueprintName,
         String productName,
         int me,
@@ -28,7 +29,7 @@ public record BomNodeDto(
         return new BomNodeDto(
                 metadata.blueprintID(),
                 metadata.productID(),
-                metadata.activityID(),
+                metadata.activity(),
                 metadata.blueprintName(),
                 metadata.productName(),
                 node.me(),

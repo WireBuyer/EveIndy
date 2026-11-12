@@ -1,9 +1,12 @@
 package com.wirebuyer.eveindy_backend.industry.repo;
 
+import com.wirebuyer.eveindy_backend.industry.domain.Activity;
 import com.wirebuyer.eveindy_backend.industry.domain.MaterialInput;
 import com.wirebuyer.eveindy_backend.industry.domain.PrintMetadata;
-import com.wirebuyer.eveindy_backend.industry.domain.RigEffect;
-import com.wirebuyer.eveindy_backend.industry.domain.ScienceRigEffect;
+import com.wirebuyer.eveindy_backend.industry.domain.BonusType;
+import com.wirebuyer.eveindy_backend.industry.domain.EffectKey;
+import com.wirebuyer.eveindy_backend.industry.domain.IndustryEffect;
+import com.wirebuyer.eveindy_backend.industry.domain.Security;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -34,20 +37,21 @@ public class IndustryRepository {
                 });
     }
 
-    public Map<Integer, String> loadSystemSecurity() {
+    public Map<Integer, Security> loadSystemSecurity() {
         return jdbcClient.sql("""
                 SELECT solarSystemID,
                        CASE
-                           WHEN regionID >= 11000000 AND regionID < 12000000 THEN 'wormhole'
-                           WHEN security >= 0.45 THEN 'highsec'
-                           WHEN security > 0.0 THEN 'lowsec'
-                           ELSE 'nullsec'
+                           WHEN regionID >= 11000000 AND regionID < 12000000 THEN 'WORMHOLE'
+                           WHEN security >= 0.45 THEN 'HIGHSEC'
+                           WHEN security > 0.0 THEN 'LOWSEC'
+                           ELSE 'NULLSEC'
                        END AS securityCategory
                 FROM mapSolarSystems
                 """).query(rows -> {
-                    Map<Integer, String> systemSecurity = new HashMap<>();
+                    Map<Integer, Security> systemSecurity = new HashMap<>();
                     while (rows.next()) {
-                        systemSecurity.put(rows.getInt("solarSystemID"), rows.getString("securityCategory"));
+                        systemSecurity.put(rows.getInt("solarSystemID"),
+                                Security.valueOf(rows.getString("securityCategory")));
                     }
                     return systemSecurity;
                 });
@@ -58,6 +62,7 @@ public class IndustryRepository {
                 SELECT p.typeID AS blueprintID,
                        p.productTypeID AS productID,
                        prod.groupID AS productGroupID,
+                       pg.categoryID AS productCategoryID,
                        p.activityID,
                        bp.typeName AS blueprintName,
                        prod.typeName AS productName,
@@ -67,10 +72,20 @@ public class IndustryRepository {
                 JOIN industryActivity a ON a.typeID = p.typeID AND a.activityID = p.activityID
                 JOIN invTypes bp ON bp.typeID = p.typeID
                 JOIN invTypes prod ON prod.typeID = p.productTypeID
+                JOIN invGroups pg ON pg.groupID = prod.groupID
                 WHERE p.activityID IN (1, 11)
                   AND bp.published = 1
                   AND prod.published = 1
-                """).query(PrintMetadata.class).list();
+                """).query((rows, rowNum) -> new PrintMetadata(
+                        rows.getInt("blueprintID"),
+                        rows.getInt("productID"),
+                        rows.getInt("productGroupID"),
+                        rows.getInt("productCategoryID"),
+                        Activity.fromId(rows.getInt("activityID")),
+                        rows.getString("blueprintName"),
+                        rows.getString("productName"),
+                        rows.getLong("outputPerRun"),
+                        rows.getLong("activityTime"))).list();
     }
 
     public Map<Integer, String> loadRigNames() {
@@ -90,44 +105,100 @@ public class IndustryRepository {
                 });
     }
 
-    public List<RigEffect> loadRigEffects() {
+    public Map<EffectKey, IndustryEffect> loadIndustryEffects() {
+        // Hulls store multipliers directly; rig effects identify their percentage attribute in modifierInfo.
         return jdbcClient.sql("""
-                SELECT r.rigTypeID,
-                       CASE r.activityKey
+                WITH bonusAttributes AS (
+                    SELECT te.typeID,
+                           json_extract(j.value, '$.modifiedAttributeID') AS affectedAttributeID,
+                           json_extract(j.value, '$.modifyingAttributeID') AS valueAttributeID
+                    FROM dgmTypeEffects te
+                    JOIN dgmEffects e ON e.effectID = te.effectID
+                    JOIN json_each(e.modifierInfo) j
+                    WHERE json_extract(j.value, '$.domain') = 'structureID'
+                      AND json_extract(j.value, '$.func') = 'ItemModifier'
+                      AND json_extract(j.value, '$.operation') = 6
+                )
+                SELECT s.typeID AS sourceTypeID,
+                       CASE s.activityName
                            WHEN 'manufacturing' THEN 1
-                           WHEN 'reaction' THEN 11
-                       END AS activityID,
-                       r.bonusType,
-                       r.productGroupID,
-                       m.metaGroupID
-                FROM rigAffectedProductGroups r
-                JOIN invMetaTypes m ON m.typeID = r.rigTypeID
-                JOIN invTypes t ON t.typeID = r.rigTypeID
-                WHERE t.published = 1
-                  AND r.activityKey IN ('manufacturing', 'reaction')
-                  AND r.bonusType IN ('material', 'time')
-                """).query(RigEffect.class).list();
-    }
-
-    public List<ScienceRigEffect> loadScienceRigEffects() {
-        return jdbcClient.sql("""
-                SELECT DISTINCT r.rigTypeID,
-                       CASE r.activityKey
-                           WHEN 'research_time' THEN 3
-                           WHEN 'research_material' THEN 4
+                           WHEN 'researchTime' THEN 3
+                           WHEN 'researchMaterial' THEN 4
                            WHEN 'copying' THEN 5
                            WHEN 'invention' THEN 8
+                           WHEN 'reaction' THEN 11
                        END AS activityID,
-                       r.bonusType,
-                       m.metaGroupID
-                FROM rigIndustryModifierSources r
-                JOIN invTypes t ON t.typeID = r.rigTypeID
-                JOIN invMetaTypes m ON m.typeID = r.rigTypeID
+                       UPPER(s.modifierType) AS bonusType,
+                       s.filterID,
+                       fg.groupID AS targetGroupID,
+                       fc.categoryID AS targetCategoryID,
+                       CASE WHEN b.valueAttributeID IS NULL
+                            THEN 1.0 - COALESCE(v.valueFloat, v.valueInt)
+                            ELSE -COALESCE(v.valueFloat, v.valueInt) / 100.0
+                       END AS baseBonus,
+                       CASE WHEN b.valueAttributeID IS NULL THEN 1.0
+                            ELSE COALESCE(hs.valueFloat, hs.valueInt, 0.0)
+                       END AS highsecFactor,
+                       CASE WHEN b.valueAttributeID IS NULL THEN 1.0
+                            ELSE COALESCE(ls.valueFloat, ls.valueInt, 0.0)
+                       END AS lowsecFactor,
+                       CASE WHEN b.valueAttributeID IS NULL THEN 1.0
+                            ELSE COALESCE(ns.valueFloat, ns.valueInt, 0.0)
+                       END AS nullsecFactor
+                FROM indModifierSources s
+                JOIN invTypes t ON t.typeID = s.typeID
+                LEFT JOIN bonusAttributes b
+                       ON b.typeID = s.typeID AND b.affectedAttributeID = s.dogmaAttributeID
+                LEFT JOIN dgmTypeAttributes v
+                       ON v.typeID = s.typeID
+                      AND v.attributeID = COALESCE(b.valueAttributeID, s.dogmaAttributeID)
+                LEFT JOIN dgmTypeAttributes hs
+                       ON hs.typeID = s.typeID AND hs.attributeID = 2355
+                LEFT JOIN dgmTypeAttributes ls
+                       ON ls.typeID = s.typeID AND ls.attributeID = 2356
+                LEFT JOIN dgmTypeAttributes ns
+                       ON ns.typeID = s.typeID AND ns.attributeID = 2357
+                LEFT JOIN indTargetFilterGroups fg ON fg.targetFilterID = s.filterID
+                LEFT JOIN indTargetFilterCategories fc ON fc.targetFilterID = s.filterID
                 WHERE t.published = 1
-                  AND m.metaGroupID IN (53, 54)
-                  AND r.activityKey IN ('research_time', 'research_material', 'copying', 'invention')
-                  AND r.bonusType IN ('time', 'cost')
-                """).query(ScienceRigEffect.class).list();
+                  AND t.groupID <> 1984
+                """).query(rows -> {
+                    Map<EffectKey, IndustryEffect> effects = new HashMap<>();
+                    while (rows.next()) {
+                        int activityID = rows.getInt("activityID");
+                        if (rows.wasNull()) {
+                            throw new IllegalStateException("Unknown industry activity for source "
+                                    + rows.getInt("sourceTypeID"));
+                        }
+                        var key = new EffectKey(rows.getInt("sourceTypeID"), Activity.fromId(activityID),
+                                BonusType.valueOf(rows.getString("bonusType")));
+                        double bonus = rows.getDouble("baseBonus");
+                        if (rows.wasNull() || !Double.isFinite(bonus)) {
+                            throw new IllegalStateException("Missing industry bonus value for " + key);
+                        }
+                        double highsecFactor = rows.getDouble("highsecFactor");
+                        double lowsecFactor = rows.getDouble("lowsecFactor");
+                        double nullsecFactor = rows.getDouble("nullsecFactor");
+                        var effect = effects.computeIfAbsent(key, ignored -> new IndustryEffect(
+                                new HashMap<>(), new HashMap<>(), 0.0,
+                                highsecFactor, lowsecFactor, nullsecFactor));
+                        if (rows.getObject("filterID") == null) {
+                            effects.put(key, new IndustryEffect(effect.groupBonuses(),
+                                    effect.categoryBonuses(), bonus,
+                                    highsecFactor, lowsecFactor, nullsecFactor));
+                        } else {
+                            Integer groupID = (Integer) rows.getObject("targetGroupID");
+                            Integer categoryID = (Integer) rows.getObject("targetCategoryID");
+                            if (groupID != null) effect.groupBonuses().put(groupID, bonus);
+                            if (categoryID != null) effect.categoryBonuses().put(categoryID, bonus);
+                        }
+                    }
+                    effects.replaceAll((key, effect) -> new IndustryEffect(
+                            Map.copyOf(effect.groupBonuses()), Map.copyOf(effect.categoryBonuses()),
+                            effect.defaultBonus(), effect.highsecFactor(),
+                            effect.lowsecFactor(), effect.nullsecFactor()));
+                    return Map.copyOf(effects);
+                });
     }
 
     public List<MaterialInput> loadMaterialInputs() {
@@ -144,6 +215,12 @@ public class IndustryRepository {
                 WHERE m.activityID IN (1, 11)
                   AND bp.published = 1
                   AND mat.published = 1
-                """).query(MaterialInput.class).list();
+                """).query((rows, rowNum) -> new MaterialInput(
+                        rows.getInt("blueprintID"),
+                        Activity.fromId(rows.getInt("activityID")),
+                        rows.getInt("materialTypeID"),
+                        rows.getString("materialName"),
+                        rows.getInt("groupID"),
+                        rows.getLong("baseQuantity"))).list();
     }
 }

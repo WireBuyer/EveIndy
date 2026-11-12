@@ -1,9 +1,12 @@
 package com.wirebuyer.eveindy_backend.industry;
 
+import com.wirebuyer.eveindy_backend.industry.domain.Activity;
 import com.wirebuyer.eveindy_backend.industry.domain.MaterialInput;
 import com.wirebuyer.eveindy_backend.industry.domain.PrintMetadata;
-import com.wirebuyer.eveindy_backend.industry.domain.RigEffect;
-import com.wirebuyer.eveindy_backend.industry.domain.ScienceRigEffect;
+import com.wirebuyer.eveindy_backend.industry.domain.BonusType;
+import com.wirebuyer.eveindy_backend.industry.domain.EffectKey;
+import com.wirebuyer.eveindy_backend.industry.domain.IndustryEffect;
+import com.wirebuyer.eveindy_backend.industry.domain.Security;
 import com.wirebuyer.eveindy_backend.industry.repo.IndustryRepository;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Component;
@@ -35,15 +38,13 @@ public class IndustryCatalog {
     private final Map<String, Integer> structureNameToTypeId;
     private final Map<Integer, PrintMetadata> blueprintIdToMetadata;
     private final Map<Integer, PrintMetadata> productIdToMetadata;
-    private final Map<Integer, Map<Integer, List<MaterialInput>>> materialsForPrint;
+    private final Map<Integer, Map<Activity, List<MaterialInput>>> materialsForPrint;
     private final Map<Integer, Double> adjustedPrices;
-    private final Map<Integer, Map<Integer, Double>> systemIndexes;
-    private final Map<Integer, String> systemSecurity;
+    private final Map<Integer, Map<Activity, Double>> systemIndexes;
+    private final Map<Integer, Security> systemSecurity;
     private final Map<String, Integer> systemNameToId;
     private final Map<Integer, String> systemNames;
-    private final Map<RigBonusKey, Set<Integer>> rigAffectedGroups;
-    private final Set<RigBonusKey> scienceRigEffects;
-    private final Map<Integer, Integer> rigMetaGroups;
+    private final Map<EffectKey, IndustryEffect> industryEffects;
     private final Map<Integer, String> rigNames;
     private final Map<String, Integer> rigNameToTypeId;
 
@@ -69,34 +70,19 @@ public class IndustryCatalog {
         }
         this.productIdToMetadata = Map.copyOf(productMetadata);
 
-        Map<Integer, Map<Integer, List<MaterialInput>>> materials = new HashMap<>();
+        Map<Integer, Map<Activity, List<MaterialInput>>> materials = new HashMap<>();
         for (MaterialInput input : industryRepository.loadMaterialInputs()) {
-            materials.computeIfAbsent(input.blueprintID(), id -> new HashMap<>())
-                    .computeIfAbsent(input.activityID(), id -> new ArrayList<>())
+            materials.computeIfAbsent(input.blueprintID(), id -> new EnumMap<>(Activity.class))
+                    .computeIfAbsent(input.activity(), activity -> new ArrayList<>())
                     .add(input);
         }
         materials.replaceAll((blueprintID, activities) -> {
-            activities.replaceAll((activityID, inputs) -> List.copyOf(inputs));
+            activities.replaceAll((activity, inputs) -> List.copyOf(inputs));
             return Map.copyOf(activities);
         });
         this.materialsForPrint = Map.copyOf(materials);
 
-        Map<RigBonusKey, Set<Integer>> rigGroups = new HashMap<>();
-        Map<Integer, Integer> metaGroups = new HashMap<>();
-        for (RigEffect effect : industryRepository.loadRigEffects()) {
-            RigBonusKey key = new RigBonusKey(effect.rigTypeID(), effect.activityID(), effect.bonusType());
-            rigGroups.computeIfAbsent(key, ignored -> new HashSet<>()).add(effect.productGroupID());
-            metaGroups.put(effect.rigTypeID(), effect.metaGroupID());
-        }
-        rigGroups.replaceAll((key, groups) -> Set.copyOf(groups));
-        this.rigAffectedGroups = Map.copyOf(rigGroups);
-        Set<RigBonusKey> scienceEffects = new HashSet<>();
-        for (ScienceRigEffect effect : industryRepository.loadScienceRigEffects()) {
-            scienceEffects.add(new RigBonusKey(effect.rigTypeID(), effect.activityID(), effect.bonusType()));
-            metaGroups.put(effect.rigTypeID(), effect.metaGroupID());
-        }
-        this.scienceRigEffects = Set.copyOf(scienceEffects);
-        this.rigMetaGroups = Map.copyOf(metaGroups);
+        this.industryEffects = industryRepository.loadIndustryEffects();
         this.rigNames = Map.copyOf(industryRepository.loadRigNames());
         Map<String, Integer> rigIDs = new HashMap<>();
         rigNames.forEach((id, name) ->
@@ -118,7 +104,7 @@ public class IndustryCatalog {
         }
 
         try (var input = new ClassPathResource("industry/system_indexes.json").getInputStream()) {
-            Map<Integer, Map<Integer, Double>> indexes = jsonMapper.readValue(input, new TypeReference<>() {});
+            Map<Integer, Map<Activity, Double>> indexes = jsonMapper.readValue(input, new TypeReference<>() {});
             indexes.replaceAll((systemID, activities) -> Map.copyOf(activities));
             this.systemIndexes = Map.copyOf(indexes);
         }
@@ -128,12 +114,12 @@ public class IndustryCatalog {
         return adjustedPrices.getOrDefault(typeID, 0.0);
     }
 
-    public Double getSystemIndex(int systemID, int activityID) {
-        return systemIndexes.getOrDefault(systemID, Map.of()).get(activityID);
+    public Double getSystemIndex(int systemID, Activity activity) {
+        return systemIndexes.getOrDefault(systemID, Map.of()).get(activity);
     }
 
-    public String getSystemSecurity(int systemID) {
-        String security = systemSecurity.get(systemID);
+    public Security getSystemSecurity(int systemID) {
+        Security security = systemSecurity.get(systemID);
         if (security == null) {
             throw new IllegalArgumentException("Unknown solar system ID: " + systemID);
         }
@@ -156,8 +142,24 @@ public class IndustryCatalog {
         return name;
     }
 
-    public Set<Integer> getRigAffectedGroups(int rigTypeID, int activityID, String bonusType) {
-        return rigAffectedGroups.getOrDefault(new RigBonusKey(rigTypeID, activityID, bonusType), Set.of());
+    /** Returns the security-adjusted fractional reduction, or zero when no bonus applies. */
+    public double getBonus(int sourceTypeID, Activity activity, BonusType bonusType,
+                           int productGroupID, int productCategoryID, Security security) {
+        var key = new EffectKey(sourceTypeID, activity, bonusType);
+        IndustryEffect effect = industryEffects.get(key);
+        if (effect == null) {
+            return 0.0;
+        }
+        Double bonus = effect.groupBonuses().get(productGroupID);
+        if (bonus == null) {
+            bonus = effect.categoryBonuses().get(productCategoryID);
+        }
+        double factor = switch (security) {
+            case HIGHSEC -> effect.highsecFactor();
+            case LOWSEC -> effect.lowsecFactor();
+            case NULLSEC, WORMHOLE -> effect.nullsecFactor();
+        };
+        return (bonus != null ? bonus : effect.defaultBonus()) * factor;
     }
 
     public String getRigName(int rigTypeID) {
@@ -176,14 +178,6 @@ public class IndustryCatalog {
         return rigTypeID;
     }
 
-    public Integer getRigMetaGroupID(int rigTypeID) {
-        return rigMetaGroups.get(rigTypeID);
-    }
-
-    public boolean hasScienceRigEffect(int rigTypeID, int activityID, String bonusType) {
-        return scienceRigEffects.contains(new RigBonusKey(rigTypeID, activityID, bonusType));
-    }
-
     // Returns null when the catalog has no recipe for the blueprint or product.
     public PrintMetadata getPrintMetadata(int blueprintID) {
         return blueprintIdToMetadata.get(blueprintID);
@@ -193,9 +187,9 @@ public class IndustryCatalog {
         return productIdToMetadata.get(productID);
     }
 
-    public List<MaterialInput> getMaterialInputs(int blueprintID, int activityID) {
+    public List<MaterialInput> getMaterialInputs(int blueprintID, Activity activity) {
         return materialsForPrint.getOrDefault(blueprintID, Map.of())
-                .getOrDefault(activityID, List.of());
+                .getOrDefault(activity, List.of());
     }
 
     public int nameToTypeID(String name) {
@@ -222,5 +216,4 @@ public class IndustryCatalog {
         return name;
     }
 
-    private record RigBonusKey(int rigTypeID, int activityID, String bonusType) {}
 }

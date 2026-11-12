@@ -6,6 +6,7 @@ import com.wirebuyer.eveindy_backend.bom.domain.MaterialTotal;
 import com.wirebuyer.eveindy_backend.fees.JobFeeCalculator;
 import com.wirebuyer.eveindy_backend.fees.JobFees;
 import com.wirebuyer.eveindy_backend.industry.IndustryCatalog;
+import com.wirebuyer.eveindy_backend.industry.domain.Activity;
 import com.wirebuyer.eveindy_backend.industry.domain.MaterialInput;
 import com.wirebuyer.eveindy_backend.industry.domain.PrintMetadata;
 import com.wirebuyer.eveindy_backend.plan.StructureAssignments;
@@ -128,17 +129,18 @@ public class BomCalculator {
             int me, int te,
             long runs, int prints,
             long requiredQuantity) {
-        StructureEntity structure = structures.getStructure(metadata.blueprintID(), metadata.activityID());
+        StructureEntity structure = structures.getStructure(metadata.blueprintID(), metadata.activity());
         StructureSettings structureSettings = structureCalculator.calculate(
-                structure, metadata.activityID(), metadata.productGroupID());
-
-        double blueprintMeFactor = metadata.activityID() == 1
+                structure, metadata.activity(), metadata.productGroupID(), metadata.productCategoryID());
+        
+        // backup check to only apply me if it's a manufacturing blueprint (reactions are 0)
+        double blueprintMeFactor = metadata.activity() == Activity.MANUFACTURING
                 ? (100.0 - me) / 100.0
                 : 1.0;
         double structureMeFactor = structureSettings.materialModifier();
         double materialFactor = blueprintMeFactor * structureMeFactor;
 
-        List<MaterialInput> inputs = industryCatalog.getMaterialInputs(metadata.blueprintID(), metadata.activityID());
+        List<MaterialInput> inputs = industryCatalog.getMaterialInputs(metadata.blueprintID(), metadata.activity());
         JobFees fees = calculateFees(structureSettings, metadata, inputs, runs, prints);
 
         List<MaterialTotal> materials = new ArrayList<>(inputs.size());
@@ -159,10 +161,10 @@ public class BomCalculator {
 
     private JobFees calculateFees(StructureSettings structureSettings, PrintMetadata metadata,
                                  List<MaterialInput> inputs, long runs, int prints) {
-        Double systemIndex = industryCatalog.getSystemIndex(structureSettings.systemID(), metadata.activityID());
+        Double systemIndex = industryCatalog.getSystemIndex(structureSettings.systemID(), metadata.activity());
         if (systemIndex == null) {
             throw new IllegalStateException("Missing system cost index for system ID: "
-                    + structureSettings.systemID() + ", activity ID: " + metadata.activityID());
+                    + structureSettings.systemID() + ", activity: " + metadata.activity());
         }
 
         double estimatedValuePerPrint = jobFeeCalculator.estimateProductionValue(inputs, runs);
@@ -172,7 +174,8 @@ public class BomCalculator {
 
     private long calculateTime(PrintMetadata metadata, int te, long runs, double structureTimeModifier) {
         int industryLevel = 5;
-        boolean manufacturing = metadata.activityID() == 1;
+        // TODO: use player skills
+        boolean manufacturing = metadata.activity() == Activity.MANUFACTURING;
         double timeFactor = manufacturing ? 1.0 - te / 100.0 : 1.0;
         double skillFactor = manufacturing ? 1.0 - 0.04 * industryLevel : 1.0;
 

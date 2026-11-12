@@ -75,7 +75,7 @@ public class BomTraversal {
     //         Map<Integer, Integer> depths,
     //         Set<Integer> activePrints) {
     //     activePrints.add(metadata.blueprintID());
-    //     List<MaterialInput> inputs = industryCatalog.getMaterialInputs(metadata.blueprintID(), metadata.activityID());
+    //     List<MaterialInput> inputs = industryCatalog.getMaterialInputs(metadata.blueprintID(), metadata.activity());
     //
     //     for (MaterialInput input : inputs) {
     //         int productID = input.materialTypeID();
@@ -124,7 +124,7 @@ public class BomTraversal {
 
         activePrints.add(print.blueprintID());
         Map<Integer, Integer> relativeDepths = new HashMap<>();
-        List<MaterialInput> inputs = industryCatalog.getMaterialInputs(print.blueprintID(), print.activityID());
+        List<MaterialInput> inputs = industryCatalog.getMaterialInputs(print.blueprintID(), print.activity());
         for (MaterialInput input : inputs) {
             int productID = input.materialTypeID();
             // count direct inputs even when the blueprint requires its own output
