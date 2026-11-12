@@ -36,3 +36,6 @@ local-backend:
 # Build for both the frontend and backend 
 build-both: build-frontend build-backend
     echo "Building and pushing both"
+
+start-backend:
+    cd {{project}}-backend && ./mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=dev" "-Dspring-boot.run.jvmArguments=--enable-native-access=ALL-UNNAMED"
