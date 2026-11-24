@@ -1,6 +1,7 @@
 package com.wirebuyer.eveindy_backend.plan.entity;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.wirebuyer.eveindy_backend.pricing.entity.PricingProfileEntity;
 import com.wirebuyer.eveindy_backend.security.entity.EveUser;
 import com.wirebuyer.eveindy_backend.structures.entity.StructureEntity;
 import jakarta.persistence.*;
@@ -48,6 +49,12 @@ public class PlanEntity {
     @JoinColumn(name = "default_reaction_structure_id", nullable = true)
     @OnDelete(action = OnDeleteAction.SET_NULL)
     private StructureEntity defaultReactionStructure;
+
+    @JsonIgnore
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "pricing_profile_id")
+    @OnDelete(action = OnDeleteAction.SET_NULL)
+    private PricingProfileEntity pricingProfile;
 
     @OneToMany(mappedBy = "plan", fetch = FetchType.LAZY,
             cascade = CascadeType.ALL, orphanRemoval = true)
@@ -119,6 +126,14 @@ public class PlanEntity {
 
     public List<BuyPrintEntity> getBuyPrints() {
         return buyPrints;
+    }
+
+    public PricingProfileEntity getPricingProfile() {
+        return pricingProfile;
+    }
+
+    public void setPricingProfile(PricingProfileEntity pricingProfile) {
+        this.pricingProfile = pricingProfile;
     }
 
     public List<ChildOverrideEntity> getChildOverrides() {

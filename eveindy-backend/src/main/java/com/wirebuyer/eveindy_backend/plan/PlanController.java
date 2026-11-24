@@ -6,7 +6,7 @@ import com.wirebuyer.eveindy_backend.plan.dto.PlanDto;
 import com.wirebuyer.eveindy_backend.plan.dto.RootPrintDto;
 import com.wirebuyer.eveindy_backend.plan.dto.UpdateBuyPrintsRequest;
 import com.wirebuyer.eveindy_backend.plan.dto.UpdatePrintOverridesRequest;
-import com.wirebuyer.eveindy_backend.plan.dto.UpdateDefaultStructuresRequest;
+import com.wirebuyer.eveindy_backend.plan.dto.UpdatePlanDefaultsRequest;
 import com.wirebuyer.eveindy_backend.security.EveOAuth2User;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -59,6 +59,7 @@ public class PlanController {
     }
 
     // Update only the supplied metadata fields of an owned plan.
+    // TODO: consider moving request params into a request body
     @PatchMapping("/{planId}")
     public PlanListDto updatePlan(@AuthenticationPrincipal EveOAuth2User principal, @PathVariable UUID planId,
                                  @RequestParam(required = false) @Size(max = 75) String name,
@@ -73,12 +74,12 @@ public class PlanController {
         return PlanListDto.from(planService.updatePlan(userId(principal), planId, name, description));
     }
 
-    @PutMapping("/{planId}/default-structures")
+    // Replace an owned plan's defaults: default structures and pricing profile.
+    @PutMapping("/{planId}/defaults")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void updateDefaultStructures(@AuthenticationPrincipal EveOAuth2User principal, @PathVariable UUID planId,
-                                        @Valid @RequestBody UpdateDefaultStructuresRequest input) {
-        planService.updateDefaultStructures(userId(principal), planId,
-                input.defaultManufacturingStructureId(), input.defaultReactionStructureId());
+    public void updateDefaults(@AuthenticationPrincipal EveOAuth2User principal, @PathVariable UUID planId,
+                               @Valid @RequestBody UpdatePlanDefaultsRequest defaultsRequest) {
+        planService.updateDefaults(userId(principal), planId, defaultsRequest);
     }
 
     // Delete an owned plan.

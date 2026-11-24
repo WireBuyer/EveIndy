@@ -40,6 +40,7 @@ public class StructureController {
         return structureService.getStructure(userId(principal), structureId);
     }
 
+    // TODO: consider making this a PATCH updating only the supplied fields
     @PutMapping("/{structureId}")
     public StructureDto updateStructure(@AuthenticationPrincipal EveOAuth2User principal,
                                         @PathVariable UUID structureId,

@@ -39,7 +39,7 @@ public class BuyPrintService {
     }
 
     public Map<Integer, List<BuyOptionDto>> getBuyOptions(long userId, UUID planId) {
-        PlanEntity plan = findOwnedPlan(userId, planId);
+        PlanEntity plan = getOwnedPlan(userId, planId);
         Set<Integer> boughtBlueprints = buyPrintRepository.findAllByPlan_Id(planId).stream()
                 .map(BuyPrintEntity::getBlueprintID)
                 .collect(Collectors.toSet());
@@ -128,7 +128,7 @@ public class BuyPrintService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Plan not found"));
     }
 
-    private PlanEntity findOwnedPlan(long userId, UUID planId) {
+    private PlanEntity getOwnedPlan(long userId, UUID planId) {
         return planRepository.findByIdAndUser_Id(planId, userId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Plan not found"));
     }

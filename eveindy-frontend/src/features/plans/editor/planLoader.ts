@@ -8,6 +8,7 @@ import {
 type PlanResponse = {
   defaultManufacturingStructureId: string | null;
   defaultReactionStructureId: string | null;
+  pricingProfileId: string | null;
 };
 
 export type PlanEditorData = {

@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "mantine": {
+      "command": "cmd",
+      "args": ["/c", "npx", "-y", "@mantine/mcp-server"]
+    }
+  }
+}

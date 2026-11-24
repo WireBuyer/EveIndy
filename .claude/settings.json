@@ -1,0 +1,5 @@
+{
+  "permissions": {
+    "allow": ["mcp__mantine__get_item_props"]
+  }
+}

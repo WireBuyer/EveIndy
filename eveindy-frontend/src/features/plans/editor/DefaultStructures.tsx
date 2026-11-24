@@ -22,6 +22,8 @@ function DefaultStructures({
   const [defaults, setDefaults] = useState<Defaults>(() => ({
     defaultManufacturingStructureId: plan.defaultManufacturingStructureId,
     defaultReactionStructureId: plan.defaultReactionStructureId,
+    // sent back unchanged: the defaults endpoint replaces every field
+    pricingProfileId: plan.pricingProfileId,
   }));
   const values = pending ?? defaults;
   const options = structures.map(({ id, name }) => ({
@@ -38,7 +40,7 @@ function DefaultStructures({
 
     try {
       await apiFetch(
-        `/api/plans/${encodeURIComponent(planId!)}/default-structures`,
+        `/api/plans/${encodeURIComponent(planId!)}/defaults`,
         {
           method: "PUT",
           headers: { "Content-Type": "application/json" },

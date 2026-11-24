@@ -38,13 +38,14 @@ public class PrintSettingsService {
 
     @Transactional
     public void updatePrintSettings(long userId, UUID planId, UpdatePrintOverridesRequest input) {
+        // get the plan
         PlanEntity plan = planRepository.findLockedByIdAndUser_Id(planId, userId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Plan not found"));
+
         Map<Integer, RootPrintEntity> roots = new HashMap<>();
         for (RootPrintEntity root : plan.getRootPrints()) {
             roots.put(root.getBlueprintID(), root);
         }
-
         Map<Integer, PrintMetadata> children = new HashMap<>();
         if (!input.children().isEmpty()) {
             for (int productID : bomTraversal.validateAndGetDepths(plan.getRootPrints()).keySet()) {
@@ -63,9 +64,7 @@ public class PrintSettingsService {
                         "Blueprint is not a root of this plan: " + update.blueprintID());
             }
             validateTimeEfficiency(update.te());
-            if (update.structureId() != null) {
-                structureIds.add(update.structureId());
-            }
+            structureIds.add(update.structureId());
         }
         for (var update : input.children()) {
             PrintMetadata metadata = children.get(update.blueprintID());
@@ -74,12 +73,10 @@ public class PrintSettingsService {
                         "Blueprint is not a selectable child of this plan: " + update.blueprintID());
             }
             validateTimeEfficiency(update.te());
-            if (update.structureId() != null) {
-                structureIds.add(update.structureId());
-            }
+            structureIds.add(update.structureId());
         }
 
-        Map<UUID, StructureEntity> structures = structureService.findOwnedStructures(userId, structureIds);
+        Map<UUID, StructureEntity> structures = structureService.getOwnedStructures(userId, structureIds);
 
         for (var update : input.roots()) {
             RootPrintEntity root = roots.get(update.blueprintID());
@@ -87,7 +84,7 @@ public class PrintSettingsService {
             root.setTe(update.te());
             root.setPrints(update.prints());
             root.setRuns(update.runs());
-            root.setStructure(update.structureId() == null ? null : structures.get(update.structureId()));
+            root.setStructure(structures.get(update.structureId()));
         }
 
         if (input.children().isEmpty()) {
@@ -110,7 +107,7 @@ public class PrintSettingsService {
             child.setMe(update.me());
             child.setTe(update.te());
             child.setPrints(update.prints());
-            child.setStructure(update.structureId() == null ? null : structures.get(update.structureId()));
+            child.setStructure(structures.get(update.structureId()));
             changed.add(child);
         }
         childOverrideRepository.saveAll(changed);

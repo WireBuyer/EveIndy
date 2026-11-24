@@ -12,6 +12,12 @@ public record SaveStructureRequest(
         @NotNull @DecimalMin("0.0") @DecimalMax("1.0") Double taxRate,
         @NotNull Set<@NotBlank String> rigNames
 ) {
+    // strip once here so validation and every caller see the cleaned name
+    public SaveStructureRequest {
+        name = name == null ? null : name.strip();
+    }
+
+    // reject unknown JSON fields (400) instead of silently ignoring them, so typos don't become nulls
     @JsonAnySetter
     public void rejectUnknownProperty(String property, Object value) {
         throw new IllegalArgumentException("Unknown structure property: " + property);

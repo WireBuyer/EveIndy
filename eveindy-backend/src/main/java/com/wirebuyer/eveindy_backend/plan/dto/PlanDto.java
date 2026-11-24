@@ -6,5 +6,6 @@ import java.util.UUID;
 public record PlanDto(
         List<RootPrintDto> rootPrints,
         UUID defaultManufacturingStructureId,
-        UUID defaultReactionStructureId
+        UUID defaultReactionStructureId,
+        UUID pricingProfileId
 ) {}

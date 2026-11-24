@@ -19,6 +19,13 @@ public interface StructureRepository extends JpaRepository<StructureEntity, UUID
     @EntityGraph(attributePaths = "rigTypeIDs")
     List<StructureEntity> findAllWithRigsByUser_IdAndIdIn(long userId, Collection<UUID> ids);
 
+    @EntityGraph(attributePaths = "rigTypeIDs")
+    Optional<StructureEntity> findWithRigsByIdAndUser_Id(UUID id, long userId);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<StructureEntity> findLockedByIdAndUser_Id(UUID id, long userId);
+
+    boolean existsByUser_IdAndName(long userId, String name);
+
+    boolean existsByUser_IdAndNameAndIdNot(long userId, String name, UUID id);
 }

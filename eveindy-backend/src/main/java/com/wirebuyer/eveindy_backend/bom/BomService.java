@@ -73,32 +73,40 @@ public class BomService {
     }
 
     private StructureAssignments getStructureAssignments(long userId, PlanEntity plan) {
-        Map<Integer, StructureEntity> overrides = new LinkedHashMap<>();
-        Set<UUID> structureIds = new HashSet<>();
+        // collect the structure id of every override. roots go last so they win over children
+        Map<Integer, UUID> overrideIds = new LinkedHashMap<>();
         for (ChildOverrideEntity child : plan.getChildOverrides()) {
-            StructureEntity structure = child.getStructure();
-            if (structure != null) {
-                structureIds.add(structure.getId());
-                overrides.put(child.getBlueprintID(), structure);
+            if (child.getStructure() != null) {
+                overrideIds.put(child.getBlueprintID(), child.getStructure().getId());
             }
         }
         for (RootPrintEntity root : plan.getRootPrints()) {
-            StructureEntity structure = root.getStructure();
-            if (structure != null) {
-                structureIds.add(structure.getId());
-                overrides.put(root.getBlueprintID(), structure);
+            if (root.getStructure() != null) {
+                overrideIds.put(root.getBlueprintID(), root.getStructure().getId());
             }
         }
-        StructureEntity manufacturing = plan.getDefaultManufacturingStructure();
-        StructureEntity reaction = plan.getDefaultReactionStructure();
-        if (manufacturing != null) {
-            structureIds.add(manufacturing.getId());
+        // the plan's default structures, null when not set
+        UUID manufacturingId = plan.getDefaultManufacturingStructure() == null ? null
+                : plan.getDefaultManufacturingStructure().getId();
+        UUID reactionId = plan.getDefaultReactionStructure() == null ? null
+                : plan.getDefaultReactionStructure().getId();
+
+        // every distinct structure the plan uses, so they all load in one query
+        Set<UUID> structureIds = new HashSet<>(overrideIds.values());
+        if (manufacturingId != null) {
+            structureIds.add(manufacturingId);
         }
-        if (reaction != null) {
-            structureIds.add(reaction.getId());
+        if (reactionId != null) {
+            structureIds.add(reactionId);
         }
-        // The fetch initializes rigs on the entities already managed by this transaction.
-        structureService.getStructuresWithRigs(userId, structureIds);
-        return new StructureAssignments(manufacturing, reaction, overrides);
+
+        // build the assignments from the structures loaded with their rigs
+        Map<UUID, StructureEntity> structures = structureService.getOwnedStructuresWithRigs(userId, structureIds);
+        Map<Integer, StructureEntity> overrides = new LinkedHashMap<>();
+        overrideIds.forEach((blueprintID, structureId) -> overrides.put(blueprintID, structures.get(structureId)));
+        return new StructureAssignments(
+                manufacturingId == null ? null : structures.get(manufacturingId),
+                reactionId == null ? null : structures.get(reactionId),
+                overrides);
     }
 }
