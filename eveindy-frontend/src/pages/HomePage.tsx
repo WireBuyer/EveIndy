@@ -24,6 +24,12 @@ function HomePage() {
             Research calculator.
           </Text>
         </Card>
+        <Card component={Link} to="/ore-calculator/" withBorder padding="lg">
+          <Text fw={600}>Ore calculator</Text>
+          <Text size="sm" c="dimmed">
+            Mineral to ore calculator.
+          </Text>
+        </Card>
       </SimpleGrid>
     </Stack>
   );

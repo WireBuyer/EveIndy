@@ -23,6 +23,12 @@ const router = createBrowserRouter([
     children: [
       { index: true, ...lazyPage(() => import("./pages/HomePage")) },
       {
+        path: "ore-calculator",
+        ...lazyPage(
+          () => import("./features/ore-calculator/OreCalculatorPage"),
+        ),
+      },
+      {
         path: "plans",
         ...lazyPage(() => import("./features/plans/PlanListPage")),
       },
@@ -63,6 +69,10 @@ const router = createBrowserRouter([
             loader: loadBom,
             children: [
               {
+                path: "ore",
+                ...lazyPage(() => import("./features/plans/ore/PlanOrePage")),
+              },
+              {
                 id: "plan-editor",
                 index: true,
                 loader: loadPlanEditor,
@@ -77,6 +87,10 @@ const router = createBrowserRouter([
                   () =>
                     import("./features/plans/shopping-list/ShoppingListPage"),
                 ),
+              },
+              {
+                path: "prices",
+                ...lazyPage(() => import("./features/plans/prices/PricesPage")),
               },
             ],
           },

@@ -27,6 +27,12 @@ function PlanLayout() {
               <NavLink component={RouterNavLink} to="buy" label="Build / buy" />
               <NavLink
                 component={RouterNavLink}
+                to="ore"
+                label="Ore calculator"
+              />
+              <NavLink component={RouterNavLink} to="prices" label="Prices" />
+              <NavLink
+                component={RouterNavLink}
                 to="shoppinglist"
                 label="Shopping list"
               />
