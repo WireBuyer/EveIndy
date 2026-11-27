@@ -36,7 +36,7 @@ function AuthProvider({ children }: { children: ReactNode }) {
         method: "POST",
       });
       setUser(null);
-      window.location.replace("/plans/");
+      window.location.replace("/");
     } catch {
       // apiFetch logs failed requests and applies the redirect policy.
     } finally {

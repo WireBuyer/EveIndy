@@ -96,3 +96,17 @@ jobs:
             ${{ secrets.DOCKERHUB_USERNAME }}/eveindy-frontend:${{ needs.init.outputs.hash }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+  # deploy when the commit message contains [deploy]; runs even if a build was skipped, but not if one failed
+  deploy:
+    needs: [backend, frontend]
+    if: ${{ !failure() && !cancelled() && contains(github.event.head_commit.message, '[deploy]') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: appleboy/ssh-action@v1.2.5
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          fingerprint: ${{ secrets.VPS_FINGERPRINT }}
+          script: cd ~/projects/EveIndy && git pull --ff-only && just prod
