@@ -9,6 +9,7 @@ import org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.junit.jupiter.Container;
@@ -26,9 +27,9 @@ import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
         classes = DatabaseConnectionTests.DatabaseTestConfiguration.class,
         webEnvironment = SpringBootTest.WebEnvironment.NONE,
         properties = {
-                "spring.config.import=",
                 "spring.datasource.hikari.connection-timeout=5000"
         })
+@ActiveProfiles("test")
 class DatabaseConnectionTests {
 
     @Container

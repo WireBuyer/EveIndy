@@ -1,0 +1,12 @@
+spring:
+  security:
+    oauth2:
+      client:
+        registration:
+          eveonline:
+            client-id: test-client
+            client-secret: test-secret
+
+app:
+  sde-db:
+    url: jdbc:sqlite:file:../sde/eve.db?mode=ro

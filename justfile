@@ -38,4 +38,10 @@ build-both: build-frontend build-backend
     echo "Building and pushing both"
 
 start-backend:
-    cd {{project}}-backend && ./mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=dev" "-Dspring-boot.run.jvmArguments=--enable-native-access=ALL-UNNAMED"
+    cd {{project}}-backend && ./mvnw spring-boot:run "-Dspring-boot.run.profiles=dev" "-Dspring-boot.run.jvmArguments=--enable-native-access=ALL-UNNAMED"
+
+# Download the latest SDE from Fuzzwork and swap it in
+update-sde:
+    mkdir -p sde
+    curl -fsS https://www.fuzzwork.co.uk/dump/latest-sqlite.db.gz | gunzip > sde/eve.db.tmp
+    mv sde/eve.db.tmp sde/eve.db

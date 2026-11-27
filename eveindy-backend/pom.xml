@@ -95,7 +95,65 @@
 				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-maven-plugin</artifactId>
 			</plugin>
+			<plugin>
+				<groupId>com.google.cloud.tools</groupId>
+				<artifactId>jib-maven-plugin</artifactId>
+				<version>3.4.6</version>
+				<configuration>
+					<container>
+						<mainClass>com.wirebuyer.eveindy_backend.EveindyBackendApplication</mainClass>
+						<user>1000:1000</user>
+					</container>
+					<from>
+						<image>eclipse-temurin:25-jre-jammy</image>
+						<platforms>
+							<platform>
+								<architecture>amd64</architecture>
+								<os>linux</os>
+							</platform>
+							<platform>
+								<architecture>arm64</architecture>
+								<os>linux</os>
+							</platform>
+						</platforms>
+					</from>
+					<to>
+						<image>osakasfavoritedev/eveindy-backend</image>
+					</to>
+				</configuration>
+			</plugin>
 		</plugins>
 	</build>
+
+	<profiles>
+		<profile>
+			<id>local</id>
+			<build>
+				<plugins>
+					<plugin>
+						<groupId>com.google.cloud.tools</groupId>
+						<artifactId>jib-maven-plugin</artifactId>
+						<configuration>
+							<from>
+								<!-- replace the main platform list instead of merging into it -->
+								<platforms combine.self="override">
+									<platform>
+										<architecture>amd64</architecture>
+										<os>linux</os>
+									</platform>
+								</platforms>
+							</from>
+							<to>
+								<image>eveindy-backend</image>
+								<tags>
+									<tag>local</tag>
+								</tags>
+							</to>
+						</configuration>
+					</plugin>
+				</plugins>
+			</build>
+		</profile>
+	</profiles>
 
 </project>

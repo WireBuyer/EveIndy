@@ -6,6 +6,7 @@
 - Don't bend a solution to fit existing code just because it's already there. Point out code smells that affect the answer.
 - Limit redesign suggestions to code the feature touches or depends on.
 - When referencing code include a clickable link to that section.
+- Focus on creating simple code without overengineering. Do not add things not related to whatever is asked. If something is strongly recommended, suggest it and let me confirm to implement or not.
 
 ## Project
 

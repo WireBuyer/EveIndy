@@ -31,7 +31,7 @@ class StructureCalculatorTests {
     @BeforeAll
     static void loadReferenceData() throws IOException {
         var repository = new IndustryRepository(
-                new DriverManagerDataSource("jdbc:sqlite:file:./src/main/resources/eve.db?mode=ro"));
+                new DriverManagerDataSource("jdbc:sqlite:file:../sde/eve.db?mode=ro"));
         catalog = new IndustryCatalog(repository, JsonMapper.builder().build());
         calculator = new StructureCalculator(catalog);
         systems = repository.loadSystemSecurity();

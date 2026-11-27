@@ -26,6 +26,7 @@ import org.springframework.security.oauth2.core.AuthorizationGrantType;
 import org.springframework.security.oauth2.core.OAuth2AccessToken;
 import org.springframework.security.oauth2.core.user.DefaultOAuth2User;
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.OAuth2LoginRequestPostProcessor;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.client.MockRestServiceServer;
@@ -59,15 +60,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @Testcontainers
 @SpringBootTest(classes = EveindyBackendApplication.class, properties = {
-        "spring.config.import=",
         "debug=false",
         "spring.main.banner-mode=off",
         "logging.level.org.springframework=ERROR",
         "logging.level.org.hibernate=ERROR",
-        "spring.jpa.open-in-view=false",
-        "spring.security.oauth2.client.registration.eveonline.client-id=test-client",
-        "spring.security.oauth2.client.registration.eveonline.client-secret=test-secret"
+        "spring.jpa.open-in-view=false"
 })
+@ActiveProfiles("test")
 @AutoConfigureMockMvc
 class PlanIntegrationTests {
 

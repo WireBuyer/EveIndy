@@ -12,7 +12,7 @@ import static com.wirebuyer.eveindy_backend.industry.domain.Activity.*;
 
 class IndustryRepositoryTests {
     private final IndustryRepository repository = new IndustryRepository(
-            new DriverManagerDataSource("jdbc:sqlite:file:./src/main/resources/eve.db?mode=ro"));
+            new DriverManagerDataSource("jdbc:sqlite:file:../sde/eve.db?mode=ro"));
 
     @Test
     void productionEffectsKeepGroupAndCategoryTargets() {

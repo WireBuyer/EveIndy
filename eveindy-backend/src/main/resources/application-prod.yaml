@@ -1,3 +1,7 @@
 spring:
   datasource:
     url: jdbc:postgresql://db:5432/eveindy_db
+
+app:
+  sde-db:
+    url: jdbc:sqlite:file:/sde/eve.db?mode=ro

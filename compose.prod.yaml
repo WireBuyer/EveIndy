@@ -3,30 +3,30 @@ services:
     expose:
       - "5432"
 
-  # frontend:
-  #   image: osakasfavoritedev/eveindy-frontend:latest
-  #   container_name: eveindy-frontend
-  #   expose:
-  #     - "5173"
-  #   networks:
-  #     - caddy-network
+  frontend:
+    image: osakasfavoritedev/eveindy-frontend:latest
+    container_name: eveindy-frontend
+    expose:
+      - "5173"
+    networks:
+      - caddy-network
 
-  # backend:
-  #   image: osakasfavoritedev/eveindy-backend:latest
-  #   container_name: eveindy-backend
-  #   environment:
-  #     DB_USERNAME: ${DB_USERNAME}
-  #     DB_PASSWORD: ${DB_PASSWORD}
-  #     SPRING_PROFILES_ACTIVE: prod
-  #   env_file:
-  #     - ./eveindy-backend/.env
-  #   expose:
-  #     - "8080"
-  #   depends_on:
-  #     - db
-  #   networks:
-  #     - caddy-network
-  #     - default
+  backend:
+    image: osakasfavoritedev/eveindy-backend:latest
+    container_name: eveindy-backend
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+    env_file:
+      - ./.env
+    volumes:
+      - ./sde:/sde:ro
+    expose:
+      - "8080"
+    depends_on:
+      - db
+    networks:
+      - caddy-network
+      - default
 
 networks:
   caddy-network:

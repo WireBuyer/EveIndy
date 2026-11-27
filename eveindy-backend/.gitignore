@@ -35,7 +35,4 @@ build/
 # Local secrets
 .env
 
-eve.db
-old_eve.db
-flow.md
 # docs/

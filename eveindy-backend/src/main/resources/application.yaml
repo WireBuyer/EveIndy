@@ -24,8 +24,6 @@ spring:
             token-uri: https://login.eveonline.com/v2/oauth/token
             user-info-uri: https://login.eveonline.com/v2/oauth/verify
             user-name-attribute: CharacterID
-  config:
-    import: optional:file:../.env[.properties]
   datasource:
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
@@ -44,7 +42,6 @@ spring:
 # Read-only SQLite reference data, wired by industry.SdeDataSourceConfig.
 app:
   sde-db:
-    url: jdbc:sqlite:file:./src/main/resources/eve.db?mode=ro
     driver-class-name: org.sqlite.JDBC
 
 server:
