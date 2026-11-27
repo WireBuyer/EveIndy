@@ -97,10 +97,10 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-  # deploy when the commit message contains [deploy]; runs even if a build was skipped, but not if one failed
+  # deploy on every run; runs even if a build was skipped, but not if one failed
   deploy:
     needs: [backend, frontend]
-    if: ${{ !failure() && !cancelled() && contains(github.event.head_commit.message, '[deploy]') }}
+    if: ${{ !failure() && !cancelled() }}
     runs-on: ubuntu-latest
     steps:
       - uses: appleboy/ssh-action@v1.2.5

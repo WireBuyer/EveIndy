@@ -1,0 +1,59 @@
+name: Test
+# TODO: add a branch ruleset on main (repo needs to be public)
+# done to block direct pushes to main and blocks merging a PR until the backend and frontend checks pass
+on:
+  pull_request:
+    branches: [main]
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Get SDE checksum
+        id: sde-check
+        run: |
+          md5=$(curl -fsS https://www.fuzzwork.co.uk/dump/latest-sqlite.db.gz.md5sum | cut -d' ' -f1)
+          test -n "$md5"
+          echo "md5=$md5" >> $GITHUB_OUTPUT
+
+      - name: Cache SDE
+        id: sde-cache
+        uses: actions/cache@v6
+        with:
+          path: sde
+          key: sde-${{ steps.sde-check.outputs.md5 }}
+
+      - name: Download SDE
+        if: steps.sde-cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p sde
+          curl -fsS https://www.fuzzwork.co.uk/dump/latest-sqlite.db.gz | gunzip > sde/eve.db
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: "temurin"
+          java-version: "25"
+          cache: maven
+
+      - name: Run tests
+        run: |
+          cd eveindy-backend
+          ./mvnw -B -ntp verify
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: eveindy-frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: eveindy-frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
