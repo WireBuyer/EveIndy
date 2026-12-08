@@ -10,3 +10,7 @@ spring:
 app:
   sde-db:
     url: jdbc:sqlite:file:../sde/eve.db?mode=ro
+  esi:
+    # fixed test data; tests never call ESI
+    data-dir: src/test/resources/esi-data
+    refresh-enabled: false

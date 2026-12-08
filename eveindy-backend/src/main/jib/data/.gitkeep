@@ -1,0 +1,1 @@
+Keeps this folder in git so Jib creates a writable /data in the image. See the jib extraDirectories config in pom.xml.

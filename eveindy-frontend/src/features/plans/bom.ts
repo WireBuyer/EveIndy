@@ -5,10 +5,19 @@ export type JobFees = {
   total: number;
 };
 
+// Matches the backend Activity enum names.
+export type Activity =
+  | "MANUFACTURING"
+  | "RESEARCH_TIME"
+  | "RESEARCH_MATERIAL"
+  | "COPYING"
+  | "INVENTION"
+  | "REACTION";
+
 export type BomNodeDto = {
   blueprintID: number;
   productID: number;
-  activityID: number;
+  activity: Activity;
   blueprintName: string;
   productName: string;
   prints: number;

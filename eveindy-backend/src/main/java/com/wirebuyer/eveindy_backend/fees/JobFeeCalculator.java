@@ -1,6 +1,6 @@
 package com.wirebuyer.eveindy_backend.fees;
 
-import com.wirebuyer.eveindy_backend.industry.IndustryCatalog;
+import com.wirebuyer.eveindy_backend.industry.AdjustedPrices;
 import com.wirebuyer.eveindy_backend.industry.domain.MaterialInput;
 import org.springframework.stereotype.Component;
 
@@ -10,10 +10,10 @@ import java.util.List;
 public class JobFeeCalculator {
     private static final double SCC_BASE_RATE = 0.04;
 
-    private final IndustryCatalog industryCatalog;
+    private final AdjustedPrices adjustedPrices;
 
-    public JobFeeCalculator(IndustryCatalog industryCatalog) {
-        this.industryCatalog = industryCatalog;
+    public JobFeeCalculator(AdjustedPrices adjustedPrices) {
+        this.adjustedPrices = adjustedPrices;
     }
 
     public double estimateProductionValue(List<MaterialInput> inputs, long runs) {
@@ -25,7 +25,7 @@ public class JobFeeCalculator {
         //             + input.materialTypeID() + ", blueprint ID: " + input.blueprintID());
         //     }
         for (MaterialInput input : inputs) {
-            double adjustedPrice = industryCatalog.getAdjustedPrice(input.materialTypeID());
+            double adjustedPrice = adjustedPrices.get(input.materialTypeID());
             estimatedValuePerPrint += input.baseQuantity() * (double) runs * adjustedPrice;
         }
 

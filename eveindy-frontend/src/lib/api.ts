@@ -76,7 +76,8 @@ export async function apiFetch(
   init.signal?.throwIfAborted();
   if (response.ok) return response;
 
-  const redirected = canRedirect && ![400, 409].includes(response.status);
+  // 503 means ESI data is still loading; the page shows a message instead of redirecting
+  const redirected = canRedirect && ![400, 409, 503].includes(response.status);
   const error = new ApiError(response, redirected);
   console.error(error);
   if (redirected) window.location.replace(redirectPath);

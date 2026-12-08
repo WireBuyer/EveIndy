@@ -1,13 +1,21 @@
+# Docker keeps console output with no size limit by default; this caps it at 3 files of 10 MB per service
+x-logging: &default-logging
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   db:
     expose:
       - "5432"
+    logging: *default-logging
 
   frontend:
     image: osakasfavoritedev/eveindy-frontend:latest
     container_name: eveindy-frontend
     expose:
       - "5173"
+    logging: *default-logging
     networks:
       - caddy-network
 
@@ -20,13 +28,19 @@ services:
       - ./.env
     volumes:
       - ./sde:/sde:ro
+      # ESI data files; the image's /data is writable by the app, and a new volume copies that
+      - eveindy_data:/data
     expose:
       - "8080"
+    logging: *default-logging
     depends_on:
       - db
     networks:
       - caddy-network
       - default
+
+volumes:
+  eveindy_data:
 
 networks:
   caddy-network:

@@ -7,6 +7,14 @@ function RouteLoadError({ title }: { title: string }) {
 
   if (error instanceof ApiError && error.redirected) return null;
 
+  if (error instanceof ApiError && error.status === 503) {
+    return (
+      <Alert color="yellow" title={title} role="alert">
+        Game data is still loading from EVE's servers. Try again in a minute.
+      </Alert>
+    );
+  }
+
   return (
     <Alert color="red" title={title} role="alert">
       {error instanceof Error

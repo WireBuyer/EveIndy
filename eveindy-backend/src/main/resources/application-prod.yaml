@@ -5,3 +5,6 @@ spring:
 app:
   sde-db:
     url: jdbc:sqlite:file:/sde/eve.db?mode=ro
+  esi:
+    # the compose volume mount
+    data-dir: /data

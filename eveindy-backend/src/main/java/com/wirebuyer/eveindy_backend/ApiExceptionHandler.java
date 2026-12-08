@@ -15,4 +15,10 @@ public class ApiExceptionHandler {
     public ProblemDetail handleDataIntegrityViolation(DataIntegrityViolationException exception) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, "The request conflicts with existing data");
     }
+
+    // 503 tells the client the data will be ready later, unlike a 500 for a bug
+    @ExceptionHandler(DataNotLoadedException.class)
+    public ProblemDetail handleDataNotLoaded(DataNotLoadedException exception) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, exception.getMessage());
+    }
 }

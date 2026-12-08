@@ -8,19 +8,13 @@ import com.wirebuyer.eveindy_backend.industry.domain.EffectKey;
 import com.wirebuyer.eveindy_backend.industry.domain.IndustryEffect;
 import com.wirebuyer.eveindy_backend.industry.domain.Security;
 import com.wirebuyer.eveindy_backend.industry.repo.IndustryRepository;
-import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Component;
-import tools.jackson.core.type.TypeReference;
-import tools.jackson.databind.json.JsonMapper;
 
-import java.io.IOException;
 import java.util.*;
 
 // Immutable reference-data lookups shared by industry features.
 @Component
 public class IndustryCatalog {
-    // TODO: move stuff like static and dynamic data (api results) into different files
-    
     // TODO: implement fortizar variants later
     private static final Map<Integer, String> STRUCTURE_NAMES = Map.ofEntries(
             Map.entry(0, "Station"),
@@ -39,8 +33,6 @@ public class IndustryCatalog {
     private final Map<Integer, PrintMetadata> blueprintIdToMetadata;
     private final Map<Integer, PrintMetadata> productIdToMetadata;
     private final Map<Integer, Map<Activity, List<MaterialInput>>> materialsForPrint;
-    private final Map<Integer, Double> adjustedPrices;
-    private final Map<Integer, Map<Activity, Double>> systemIndexes;
     private final Map<Integer, Security> systemSecurity;
     private final Map<String, Integer> systemNameToId;
     private final Map<Integer, String> systemNames;
@@ -48,7 +40,7 @@ public class IndustryCatalog {
     private final Map<Integer, String> rigNames;
     private final Map<String, Integer> rigNameToTypeId;
 
-    public IndustryCatalog(IndustryRepository industryRepository, JsonMapper jsonMapper) throws IOException {
+    public IndustryCatalog(IndustryRepository industryRepository) {
         Map<String, Integer> typeIDs = new HashMap<>();
         Map<Integer, PrintMetadata> printMetadata = new LinkedHashMap<>();
         for (PrintMetadata metadata : industryRepository.loadPrintMetadata()) {
@@ -97,25 +89,6 @@ public class IndustryCatalog {
         });
         this.systemNameToId = Map.copyOf(systemIDs);
         this.systemNames = Map.copyOf(systemNames);
-
-        try (var input = new ClassPathResource("industry/adjusted_prices.json").getInputStream()) {
-            Map<Integer, Double> prices = jsonMapper.readValue(input, new TypeReference<>() {});
-            this.adjustedPrices = Map.copyOf(prices);
-        }
-
-        try (var input = new ClassPathResource("industry/system_indexes.json").getInputStream()) {
-            Map<Integer, Map<Activity, Double>> indexes = jsonMapper.readValue(input, new TypeReference<>() {});
-            indexes.replaceAll((systemID, activities) -> Map.copyOf(activities));
-            this.systemIndexes = Map.copyOf(indexes);
-        }
-    }
-
-    public double getAdjustedPrice(int typeID) {
-        return adjustedPrices.getOrDefault(typeID, 0.0);
-    }
-
-    public Double getSystemIndex(int systemID, Activity activity) {
-        return systemIndexes.getOrDefault(systemID, Map.of()).get(activity);
     }
 
     public Security getSystemSecurity(int systemID) {

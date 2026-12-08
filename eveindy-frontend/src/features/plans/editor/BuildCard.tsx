@@ -83,7 +83,8 @@ function BuildCard({
           {buildSettingFields
             .filter(
               ({ field }) =>
-                build.activityID === 1 || (field !== "me" && field !== "te"),
+                build.activity === "MANUFACTURING" ||
+                (field !== "me" && field !== "te"),
             )
             .map(({ field, label, min, max, step }) => (
               <NumberInput

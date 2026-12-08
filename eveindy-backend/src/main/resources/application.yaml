@@ -38,11 +38,21 @@ spring:
   sql:
     init:
       mode: never
+  # applies to every RestClient built from Boot's RestClient.Builder (currently only EsiClient)
+  http:
+    clients:
+      connect-timeout: 10s
+      read-timeout: 30s
 
 # Read-only SQLite reference data, wired by industry.SdeDataSourceConfig.
 app:
   sde-db:
     driver-class-name: org.sqlite.JDBC
+  esi:
+    user-agent: (+https://github.com/wirebuyer/eveindy)
+    refresh-enabled: true
+    # relative to where the app starts, so eveindy-backend/data in dev; prod sets /data, a Docker volume
+    data-dir: ./data
 
 server:
   forward-headers-strategy: framework
@@ -52,4 +62,4 @@ server:
 
 logging:
   level:
-    root: ERROR
+    root: INFO

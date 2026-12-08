@@ -2,7 +2,9 @@ package com.wirebuyer.eveindy_backend.structures;
 
 import com.wirebuyer.eveindy_backend.bom.dto.BomNodeDto;
 import com.wirebuyer.eveindy_backend.fees.JobFees;
+import com.wirebuyer.eveindy_backend.esi.EsiDataFile;
 import com.wirebuyer.eveindy_backend.industry.IndustryCatalog;
+import com.wirebuyer.eveindy_backend.industry.SystemIndices;
 import com.wirebuyer.eveindy_backend.industry.domain.Activity;
 import com.wirebuyer.eveindy_backend.industry.domain.BonusType;
 import com.wirebuyer.eveindy_backend.industry.domain.Security;
@@ -32,7 +34,7 @@ class StructureCalculatorTests {
     static void loadReferenceData() throws IOException {
         var repository = new IndustryRepository(
                 new DriverManagerDataSource("jdbc:sqlite:file:../sde/eve.db?mode=ro"));
-        catalog = new IndustryCatalog(repository, JsonMapper.builder().build());
+        catalog = new IndustryCatalog(repository);
         calculator = new StructureCalculator(catalog);
         systems = repository.loadSystemSecurity();
     }
@@ -159,15 +161,23 @@ class StructureCalculatorTests {
     }
 
     @Test
-    void numericJsonIndexKeysLoadAsActivitiesAndMaterialsRemainAccessible() throws IOException {
+    void activityNameJsonIndexKeysLoadAsActivitiesAndMaterialsRemainAccessible() throws IOException {
         var mapper = JsonMapper.builder().build();
-        try (var input = new ClassPathResource("industry/system_indexes.json").getInputStream()) {
-            Map<Integer, Map<Integer, Double>> indexes = mapper.readValue(input, new TypeReference<>() {});
-            var system = indexes.entrySet().iterator().next();
-            for (Activity activity : Activity.values()) {
-                assertThat(catalog.getSystemIndex(system.getKey(), activity))
-                        .isEqualTo(system.getValue().get(activity.id()));
-            }
+        var resource = new ClassPathResource("esi-data/system_indices.json");
+        EsiDataFile<Map<Integer, Map<String, Double>>> raw;
+        EsiDataFile<Map<Integer, Map<Activity, Double>>> loaded;
+        try (var input = resource.getInputStream()) {
+            raw = mapper.readValue(input, new TypeReference<>() {});
+        }
+        try (var input = resource.getInputStream()) {
+            loaded = mapper.readValue(input, new TypeReference<>() {});
+        }
+        var systemIndices = new SystemIndices();
+        systemIndices.replace(loaded.data());
+        var system = raw.data().entrySet().iterator().next();
+        for (Activity activity : Activity.values()) {
+            assertThat(systemIndices.get(system.getKey(), activity))
+                    .isEqualTo(system.getValue().get(activity.name()));
         }
         var metadata = catalog.getPrintMetadataForProduct(587);
         assertThat(metadata.activity()).isEqualTo(MANUFACTURING);
@@ -181,14 +191,13 @@ class StructureCalculatorTests {
     }
 
     @Test
-    void activityDtoFieldsKeepTheirNumericJsonRepresentation() {
+    void activityDtoFieldIsTheActivityName() {
         var mapper = JsonMapper.builder().build();
         for (Activity activity : Activity.values()) {
             var dto = new BomNodeDto(1, 2, activity, "Blueprint", "Product", 10, 20,
                     1, 1, 1, 1, 60, new JobFees(0.0, 0.0, 0.0), null);
             var json = mapper.readTree(mapper.writeValueAsString(dto));
-            assertThat(json.get("activityID").isInt()).isTrue();
-            assertThat(json.get("activityID").intValue()).isEqualTo(activity.id());
+            assertThat(json.get("activity").asString()).isEqualTo(activity.name());
         }
     }
 

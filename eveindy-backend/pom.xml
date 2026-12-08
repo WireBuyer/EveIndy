@@ -40,6 +40,10 @@
 		</dependency>
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-restclient</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-validation</artifactId>
 		</dependency>
 
@@ -104,6 +108,16 @@
 						<mainClass>com.wirebuyer.eveindy_backend.EveindyBackendApplication</mainClass>
 						<user>1000:1000</user>
 					</container>
+					<!-- src/main/jib/data becomes /data. Jib can't set its owner to 1000, so it's made writable by all;
+					     a new Docker volume mounted there copies these permissions -->
+					<extraDirectories>
+						<permissions>
+							<permission>
+								<file>/data</file>
+								<mode>777</mode>
+							</permission>
+						</permissions>
+					</extraDirectories>
 					<from>
 						<image>eclipse-temurin:25-jre-jammy</image>
 						<platforms>

@@ -11,7 +11,7 @@ import java.util.UUID;
 public record BomNodeDto(
         int blueprintID,
         int productID,
-        Activity activityID,
+        Activity activity,
         String blueprintName,
         String productName,
         int me,

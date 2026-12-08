@@ -7,6 +7,7 @@
 - Limit redesign suggestions to code the feature touches or depends on.
 - When referencing code include a clickable link to that section.
 - Focus on creating simple code without overengineering. Do not add things not related to whatever is asked. If something is strongly recommended, suggest it and let me confirm to implement or not.
+- Before implementing, tell me if the proper approach needs a new dependency or config, or if you'd work around a framework feature instead of using it. Also explain any non-obvious code (like forcing an app exit). Let me decide before you write it.
 
 ## Project
 

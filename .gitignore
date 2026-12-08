@@ -1,6 +1,7 @@
 .env
 genui-library.md
 sde/
+eveindy-backend/data/
 
 # IDE settings
 .idea/

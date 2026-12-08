@@ -1,7 +1,5 @@
 package com.wirebuyer.eveindy_backend.industry.domain;
 
-import com.fasterxml.jackson.annotation.JsonValue;
-
 public enum Activity {
     MANUFACTURING(1),
     RESEARCH_TIME(3),
@@ -28,8 +26,7 @@ public enum Activity {
         };
     }
 
-    // this is a temporary solution to make this still work with the frontend (expects IDs)
-    @JsonValue
+    // EVE's activity ID, used for SDE lookups. JSON uses the enum name.
     public int id() {
         return id;
     }

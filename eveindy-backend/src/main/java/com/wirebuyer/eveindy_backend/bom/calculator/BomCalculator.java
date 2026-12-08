@@ -6,6 +6,7 @@ import com.wirebuyer.eveindy_backend.bom.domain.MaterialTotal;
 import com.wirebuyer.eveindy_backend.fees.JobFeeCalculator;
 import com.wirebuyer.eveindy_backend.fees.JobFees;
 import com.wirebuyer.eveindy_backend.industry.IndustryCatalog;
+import com.wirebuyer.eveindy_backend.industry.SystemIndices;
 import com.wirebuyer.eveindy_backend.industry.domain.Activity;
 import com.wirebuyer.eveindy_backend.industry.domain.MaterialInput;
 import com.wirebuyer.eveindy_backend.industry.domain.PrintMetadata;
@@ -22,12 +23,14 @@ import java.util.*;
 @Component
 public class BomCalculator {
     private final IndustryCatalog industryCatalog;
+    private final SystemIndices systemIndices;
     private final JobFeeCalculator jobFeeCalculator;
     private final StructureCalculator structureCalculator;
 
-    public BomCalculator(IndustryCatalog industryCatalog, JobFeeCalculator jobFeeCalculator,
-                         StructureCalculator structureCalculator) {
+    public BomCalculator(IndustryCatalog industryCatalog, SystemIndices systemIndices,
+                         JobFeeCalculator jobFeeCalculator, StructureCalculator structureCalculator) {
         this.industryCatalog = industryCatalog;
+        this.systemIndices = systemIndices;
         this.jobFeeCalculator = jobFeeCalculator;
         this.structureCalculator = structureCalculator;
     }
@@ -161,7 +164,7 @@ public class BomCalculator {
 
     private JobFees calculateFees(StructureSettings structureSettings, PrintMetadata metadata,
                                  List<MaterialInput> inputs, long runs, int prints) {
-        Double systemIndex = industryCatalog.getSystemIndex(structureSettings.systemID(), metadata.activity());
+        Double systemIndex = systemIndices.get(structureSettings.systemID(), metadata.activity());
         if (systemIndex == null) {
             throw new IllegalStateException("Missing system cost index for system ID: "
                     + structureSettings.systemID() + ", activity: " + metadata.activity());
