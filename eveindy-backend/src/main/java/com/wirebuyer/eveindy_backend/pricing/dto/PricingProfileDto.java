@@ -1,7 +1,7 @@
 package com.wirebuyer.eveindy_backend.pricing.dto;
 
-import com.wirebuyer.eveindy_backend.pricing.MarketHub;
-import com.wirebuyer.eveindy_backend.pricing.PriceSource;
+import com.wirebuyer.eveindy_backend.market.MarketHub;
+import com.wirebuyer.eveindy_backend.market.PriceSource;
 import com.wirebuyer.eveindy_backend.pricing.entity.PricingProfileEntity;
 
 import java.util.UUID;

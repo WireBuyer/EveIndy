@@ -2,8 +2,8 @@ package com.wirebuyer.eveindy_backend.esi;
 
 import com.wirebuyer.eveindy_backend.esi.dto.EsiResponse;
 import com.wirebuyer.eveindy_backend.esi.dto.MarketOrder;
-import com.wirebuyer.eveindy_backend.pricing.MarketHub;
-import com.wirebuyer.eveindy_backend.pricing.domain.MarketPrice;
+import com.wirebuyer.eveindy_backend.market.MarketHub;
+import com.wirebuyer.eveindy_backend.market.MarketPrice;
 import org.springframework.stereotype.Component;
 
 import java.time.Instant;

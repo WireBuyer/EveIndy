@@ -120,8 +120,9 @@ public class BomCalculator {
                 .flatMap(List::stream)
                 .mapToDouble(node -> node.fees().total())
                 .sum();
-        // return the grouped builds, all materials to buy, and total installation fees
-        return new BomResult(builds, shoppingList, totalFee);
+        // return the grouped builds, all materials to buy, and total installation fees.
+        // prices are left empty here; BomService adds them from the plan's pricing profile
+        return new BomResult(builds, shoppingList, totalFee, Map.of());
     }
 
     private record ProductionBuildResult(BomNode node, List<MaterialTotal> materials) {}

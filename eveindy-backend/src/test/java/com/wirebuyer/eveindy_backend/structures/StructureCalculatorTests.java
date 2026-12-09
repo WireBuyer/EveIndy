@@ -2,7 +2,7 @@ package com.wirebuyer.eveindy_backend.structures;
 
 import com.wirebuyer.eveindy_backend.bom.dto.BomNodeDto;
 import com.wirebuyer.eveindy_backend.fees.JobFees;
-import com.wirebuyer.eveindy_backend.esi.EsiDataFile;
+import com.wirebuyer.eveindy_backend.esi.EsiDataRefresher.EsiDataFile;
 import com.wirebuyer.eveindy_backend.industry.IndustryCatalog;
 import com.wirebuyer.eveindy_backend.industry.SystemIndices;
 import com.wirebuyer.eveindy_backend.industry.domain.Activity;

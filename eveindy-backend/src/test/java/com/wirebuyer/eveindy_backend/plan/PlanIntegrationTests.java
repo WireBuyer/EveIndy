@@ -4,9 +4,16 @@ import com.wirebuyer.eveindy_backend.EveindyBackendApplication;
 import com.wirebuyer.eveindy_backend.bom.domain.BomNode;
 import com.wirebuyer.eveindy_backend.bom.domain.BomResult;
 import com.wirebuyer.eveindy_backend.bom.BomService;
+import com.wirebuyer.eveindy_backend.market.MarketHub;
+import com.wirebuyer.eveindy_backend.market.MarketPrice;
+import com.wirebuyer.eveindy_backend.market.MarketPrices;
+import com.wirebuyer.eveindy_backend.market.PriceSource;
+import com.wirebuyer.eveindy_backend.plan.dto.UpdatePlanDefaultsRequest;
 import com.wirebuyer.eveindy_backend.plan.dto.UpdatePrintOverridesRequest;
 import com.wirebuyer.eveindy_backend.plan.entity.PlanEntity;
 import com.wirebuyer.eveindy_backend.plan.repo.PlanRepository;
+import com.wirebuyer.eveindy_backend.pricing.PricingProfileService;
+import com.wirebuyer.eveindy_backend.pricing.dto.SavePricingProfileRequest;
 import com.wirebuyer.eveindy_backend.security.EveOAuth2User;
 import com.wirebuyer.eveindy_backend.security.EveUserService;
 import com.wirebuyer.eveindy_backend.security.entity.EveUser;
@@ -99,11 +106,17 @@ class PlanIntegrationTests {
     EveUserRepository users;
     @Autowired
     EveUserService eveUsers;
+    @Autowired
+    PricingProfileService pricingProfileService;
+    @Autowired
+    MarketPrices marketPrices;
 
     @BeforeEach
     void clearIsolatedDatabase() {
         plans.deleteAllInBatch();
         users.deleteAllInBatch();
+        // market prices count as loaded, with no orders for any item
+        marketPrices.replace(Map.of(MarketHub.JITA, Map.of()));
     }
 
     @Test
@@ -248,6 +261,39 @@ class PlanIntegrationTests {
                     assertThat(node.requiredQuantity()).isEqualTo(1);
                 });
         assertThat(result.shoppingList()).isNotEmpty();
+    }
+
+    @Test
+    void pricesShoppingListAtPurchaseSourceAndRootsAtSaleSource() {
+        PlanEntity plan = createPlan("Priced", null);
+        long userId = owner(USER_ID).getId();
+        rootPrintService.addRootPrint(userId, plan.getId(), "Vexor Blueprint");
+
+        BomResult unpriced = bomService.calculateBom(userId, plan.getId());
+        int productID = unpriced.builds().get(0).getFirst().metadata().productID();
+        int pricedMaterialID = unpriced.shoppingList().get(0).materialTypeID();
+        int unpricedMaterialID = unpriced.shoppingList().get(1).materialTypeID();
+        marketPrices.replace(Map.of(MarketHub.JITA, Map.of(
+                productID, new MarketPrice(100.0, 120.0),
+                pricedMaterialID, new MarketPrice(4.0, 5.0))));
+
+        // no profile: the default buys at Jita sell and sells at Jita buy
+        BomResult defaultPriced = bomService.calculateBom(userId, plan.getId());
+        assertThat(defaultPriced.prices())
+                .containsEntry(productID, 100.0)
+                .containsEntry(pricedMaterialID, 5.0)
+                .containsEntry(unpricedMaterialID, null)
+                .hasSize(unpriced.shoppingList().size() + 1);
+
+        var profile = pricingProfileService.createPricingProfile(userId,
+                new SavePricingProfileRequest("Jita", MarketHub.JITA, PriceSource.BUY, PriceSource.SELL));
+        service.updateDefaults(userId, plan.getId(), new UpdatePlanDefaultsRequest(null, null, profile.id()));
+
+        BomResult profilePriced = bomService.calculateBom(userId, plan.getId());
+        assertThat(profilePriced.prices())
+                .containsEntry(productID, 120.0)
+                .containsEntry(pricedMaterialID, 4.0)
+                .containsEntry(unpricedMaterialID, null);
     }
 
     @Test

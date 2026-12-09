@@ -1,8 +1,8 @@
 package com.wirebuyer.eveindy_backend.pricing.entity;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
-import com.wirebuyer.eveindy_backend.pricing.MarketHub;
-import com.wirebuyer.eveindy_backend.pricing.PriceSource;
+import com.wirebuyer.eveindy_backend.market.MarketHub;
+import com.wirebuyer.eveindy_backend.market.PriceSource;
 import com.wirebuyer.eveindy_backend.security.entity.EveUser;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;

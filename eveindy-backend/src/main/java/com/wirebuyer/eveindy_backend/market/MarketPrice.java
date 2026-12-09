@@ -1,6 +1,4 @@
-package com.wirebuyer.eveindy_backend.pricing.domain;
-
-import com.wirebuyer.eveindy_backend.pricing.PriceSource;
+package com.wirebuyer.eveindy_backend.market;
 
 // Highest buy order and lowest sell order at a hub. Either side is null when the hub has no orders on that side.
 public record MarketPrice(Double buy, Double sell) {

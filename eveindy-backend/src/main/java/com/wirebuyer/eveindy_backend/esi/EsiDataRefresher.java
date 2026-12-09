@@ -4,9 +4,9 @@ import com.wirebuyer.eveindy_backend.esi.dto.EsiResponse;
 import com.wirebuyer.eveindy_backend.industry.AdjustedPrices;
 import com.wirebuyer.eveindy_backend.industry.SystemIndices;
 import com.wirebuyer.eveindy_backend.industry.domain.Activity;
-import com.wirebuyer.eveindy_backend.pricing.MarketHub;
-import com.wirebuyer.eveindy_backend.pricing.MarketPrices;
-import com.wirebuyer.eveindy_backend.pricing.domain.MarketPrice;
+import com.wirebuyer.eveindy_backend.market.MarketHub;
+import com.wirebuyer.eveindy_backend.market.MarketPrices;
+import com.wirebuyer.eveindy_backend.market.MarketPrice;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -137,6 +137,10 @@ public class EsiDataRefresher {
         }
         Files.move(temp, path, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
     }
+
+    // What each data file holds. lastUpdated is when we fetched; expires is ESI's cache expiry for the data.
+    // public because tests read the data files too.
+    public record EsiDataFile<T>(Instant lastUpdated, Instant expires, T data) {}
 
     // Fetch state for one data file. Only touched by the constructor and the scheduler thread.
     private static class DataSet {

@@ -1,7 +1,6 @@
-package com.wirebuyer.eveindy_backend.pricing;
+package com.wirebuyer.eveindy_backend.market;
 
 import com.wirebuyer.eveindy_backend.DataNotLoadedException;
-import com.wirebuyer.eveindy_backend.pricing.domain.MarketPrice;
 import org.springframework.stereotype.Component;
 
 import java.util.HashMap;

@@ -1,7 +1,9 @@
 package com.wirebuyer.eveindy_backend.bom;
 
 import com.wirebuyer.eveindy_backend.bom.calculator.BomCalculator;
+import com.wirebuyer.eveindy_backend.bom.domain.BomNode;
 import com.wirebuyer.eveindy_backend.bom.domain.BomResult;
+import com.wirebuyer.eveindy_backend.bom.domain.MaterialTotal;
 import com.wirebuyer.eveindy_backend.industry.IndustryCatalog;
 import com.wirebuyer.eveindy_backend.industry.domain.PrintMetadata;
 import com.wirebuyer.eveindy_backend.plan.StructureAssignments;
@@ -10,6 +12,8 @@ import com.wirebuyer.eveindy_backend.plan.entity.BuyPrintEntity;
 import com.wirebuyer.eveindy_backend.plan.entity.ChildOverrideEntity;
 import com.wirebuyer.eveindy_backend.plan.entity.PlanEntity;
 import com.wirebuyer.eveindy_backend.plan.entity.RootPrintEntity;
+import com.wirebuyer.eveindy_backend.market.MarketPrices;
+import com.wirebuyer.eveindy_backend.pricing.PricingSettings;
 import com.wirebuyer.eveindy_backend.structures.StructureService;
 import com.wirebuyer.eveindy_backend.structures.entity.StructureEntity;
 import org.springframework.http.HttpStatus;
@@ -28,10 +32,12 @@ public class BomService {
     private final BomCalculator bomCalculator;
     private final BomTraversal bomTraversal;
     private final StructureService structureService;
+    private final MarketPrices marketPrices;
 
     public BomService(IndustryCatalog industryCatalog, PlanRepository planRepository,
                       BomCalculator bomCalculator, BomTraversal bomTraversal,
-                      StructureService structureService) {
+                      StructureService structureService, MarketPrices marketPrices) {
+        this.marketPrices = marketPrices;
         this.planRepository = planRepository;
         this.industryCatalog = industryCatalog;
         this.bomCalculator = bomCalculator;
@@ -68,8 +74,25 @@ public class BomService {
         // get the depth of each print
         Map<Integer, Integer> depths = bomTraversal.validateAndGetDepths(rootPrints);
 
-        return bomCalculator.calculate(rootPrints, depths, buyProductTypeIDs, childOverrides,
+        BomResult result = bomCalculator.calculate(rootPrints, depths, buyProductTypeIDs, childOverrides,
                 structures);
+        return new BomResult(result.builds(), result.shoppingList(), result.totalFee(),
+                getPrices(PricingSettings.from(planEntity.getPricingProfile()), result));
+    }
+
+    // Items bought use the purchase source, root products use the sale source.
+    // HashMap since a price is null when the hub has no orders for that item.
+    private Map<Integer, Double> getPrices(PricingSettings settings, BomResult result) {
+        Map<Integer, Double> prices = new HashMap<>();
+        for (MaterialTotal material : result.shoppingList()) {
+            int typeID = material.materialTypeID();
+            prices.put(typeID, marketPrices.getPrice(typeID, settings.hub(), settings.purchaseSource()));
+        }
+        for (BomNode root : result.builds().getOrDefault(0, List.of())) {
+            int typeID = root.metadata().productID();
+            prices.put(typeID, marketPrices.getPrice(typeID, settings.hub(), settings.saleSource()));
+        }
+        return prices;
     }
 
     private StructureAssignments getStructureAssignments(long userId, PlanEntity plan) {

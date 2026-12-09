@@ -11,7 +11,8 @@ import java.util.Map;
 public record BomResultDto(
         Map<Integer, List<BomNodeDto>> builds,
         List<MaterialTotal> shoppingList,
-        double totalFee
+        double totalFee,
+        Map<Integer, Double> prices
 ) {
     public static BomResultDto from(BomResult result) {
         Map<Integer, List<BomNodeDto>> builds = new LinkedHashMap<>();
@@ -23,6 +24,6 @@ public record BomResultDto(
             builds.put(layer.getKey(), nodes);
         }
 
-        return new BomResultDto(builds, result.shoppingList(), result.totalFee());
+        return new BomResultDto(builds, result.shoppingList(), result.totalFee(), result.prices());
     }
 }

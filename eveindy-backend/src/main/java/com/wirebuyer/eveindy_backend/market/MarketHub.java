@@ -1,4 +1,4 @@
-package com.wirebuyer.eveindy_backend.pricing;
+package com.wirebuyer.eveindy_backend.market;
 
 // Trade hubs with market prices. To add a hub, add an entry with its region, solar system and station IDs.
 // The ESI market refresh fetches every hub here: all pages of the region (about 2 tokens per page), keeping
