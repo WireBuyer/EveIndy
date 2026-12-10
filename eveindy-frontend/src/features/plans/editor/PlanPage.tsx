@@ -3,6 +3,7 @@ import {
   Alert,
   Box,
   Button,
+  Divider,
   Fieldset,
   Group,
   SimpleGrid,
@@ -13,11 +14,23 @@ import {
 } from "@mantine/core";
 import { useParams, useRevalidator, useRouteLoaderData } from "react-router";
 import { ApiError, apiFetch } from "../../../lib/api";
-import type { BomResponse } from "../bom";
+import {
+  estimateProfit,
+  materialCost,
+  saleValue,
+  type BomResponse,
+} from "../bom";
 import AddBlueprintForm from "./AddBlueprintForm";
 import BuildCard from "./BuildCard";
 import DefaultStructures from "./DefaultStructures";
 import { useBuildSettings } from "./useBuildSettings";
+
+// Whole ISK, or "unknown" when some item has no price.
+function formatIsk(value: number | null) {
+  return value === null
+    ? "unknown"
+    : `${Math.round(value).toLocaleString("en-US")} ISK`;
+}
 
 function PlanEditor({ planId, bom }: { planId: string; bom: BomResponse }) {
   const { layers, updateSettings, pendingCount, status, save, discard } =
@@ -33,6 +46,9 @@ function PlanEditor({ planId, bom }: { planId: string; bom: BomResponse }) {
     savingDefaults ||
     revalidator.state !== "idle";
   const rootsLocked = busy || pendingCount > 0;
+  const sale = saleValue(bom);
+  const materials = materialCost(bom);
+  const profit = estimateProfit(bom);
 
   async function changeRoots(blueprint: string | number): Promise<boolean> {
     if (rootsLocked) return false;
@@ -120,8 +136,27 @@ function PlanEditor({ planId, bom }: { planId: string; bom: BomResponse }) {
             </Text>
           )}
           <Text size="sm" fw={600}>
-            Total job fees: {bom.totalFee.toLocaleString("en-US")} ISK
+            Est. profit:{" "}
+            {profit === null
+              ? "unknown (some items have no price)"
+              : `${Math.round(profit).toLocaleString("en-US")} ISK`}
           </Text>
+          <Group gap="xl">
+            <Text size="sm" fw={600}>
+              Total sell: {formatIsk(sale)}
+            </Text>
+            <Divider orientation="vertical" />
+            <Text size="sm" fw={600}>
+              Total costs:{" "}
+              {formatIsk(materials === null ? null : materials + bom.totalFee)}
+            </Text>
+            <Text size="sm" fw={600}>
+              Total material cost: {formatIsk(materials)}
+            </Text>
+            <Text size="sm" fw={600}>
+              Total job fees: {bom.totalFee.toLocaleString("en-US")} ISK
+            </Text>
+          </Group>
           <Tabs
             value={
               depths.includes(selectedLayer ?? "") ? selectedLayer : depths[0]

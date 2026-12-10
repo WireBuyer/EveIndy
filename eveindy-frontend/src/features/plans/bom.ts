@@ -43,6 +43,39 @@ export type BomResponse = {
   shoppingList: MaterialTotal[];
   totalFee: number;
   // Unit price by type ID for shopping list items and root products, from the plan's pricing profile
-  // or the default (Jita: buy at sell, sell at buy). null means the hub has no orders for that item.
+  // or the default (Jita: buy at sell, sell at sell). null means the hub has no orders for that item.
   prices: Record<number, number | null>;
 };
+
+// The totals below are null when any item they cover has no price,
+// since a partial total would mislead.
+
+// Cost of buying everything on the shopping list.
+export function materialCost(bom: BomResponse): number | null {
+  let cost = 0;
+  for (const material of bom.shoppingList) {
+    const price = bom.prices[material.materialTypeID];
+    if (price == null) return null;
+    cost += material.quantity * price;
+  }
+  return cost;
+}
+
+// What the root products sell for.
+export function saleValue(bom: BomResponse): number | null {
+  let value = 0;
+  for (const build of bom.builds[0] ?? []) {
+    const price = bom.prices[build.productID];
+    if (price == null) return null;
+    value += build.producedQuantity * price;
+  }
+  return value;
+}
+
+// Sale value minus job fees and material cost.
+export function estimateProfit(bom: BomResponse): number | null {
+  const sale = saleValue(bom);
+  const materials = materialCost(bom);
+  if (sale === null || materials === null) return null;
+  return sale - materials - bom.totalFee;
+}

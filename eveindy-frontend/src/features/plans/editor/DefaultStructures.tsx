@@ -2,9 +2,10 @@ import { useState } from "react";
 import { Select, SimpleGrid, Text, Title } from "@mantine/core";
 import { useParams, useRevalidator, useRouteLoaderData } from "react-router";
 import { ApiError, apiFetch } from "../../../lib/api";
-import type { PlanEditorData } from "./planLoader";
+import type { Plan } from "../planLoader";
+import type { PlanEditorData } from "./planEditorLoader";
 
-type Defaults = PlanEditorData["plan"];
+type Defaults = Plan;
 
 // TODO: need to add filter for manufacturing/reaction structures
 function DefaultStructures({
@@ -14,8 +15,8 @@ function DefaultStructures({
   disabled: boolean;
   onSavingChange: (saving: boolean) => void;
 }) {
-  const { plan, structures } =
-    useRouteLoaderData<PlanEditorData>("plan-editor")!;
+  const plan = useRouteLoaderData<Plan>("plan")!;
+  const { structures } = useRouteLoaderData<PlanEditorData>("plan-editor")!;
   const { planId } = useParams();
   const revalidator = useRevalidator();
   const [pending, setPending] = useState<Defaults | null>(null);
@@ -39,14 +40,11 @@ function DefaultStructures({
     onSavingChange(true);
 
     try {
-      await apiFetch(
-        `/api/plans/${encodeURIComponent(planId!)}/defaults`,
-        {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(next),
-        },
-      );
+      await apiFetch(`/api/plans/${encodeURIComponent(planId!)}/defaults`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(next),
+      });
       setDefaults(next);
       await revalidator.revalidate();
     } catch (error) {

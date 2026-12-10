@@ -1,10 +1,12 @@
 import type { ComponentType } from "react";
-import { createBrowserRouter, redirect } from "react-router";
+import { createBrowserRouter } from "react-router";
 import App from "./App";
 import RouteLoadError from "./components/RouteLoadError";
 import { loadBom } from "./features/plans/bomLoader";
 import { loadBuildBuy } from "./features/plans/build-buy/buildBuyLoader";
-import { loadPlanEditor } from "./features/plans/editor/planLoader";
+import { loadPlanEditor } from "./features/plans/editor/planEditorLoader";
+import { loadPlan } from "./features/plans/planLoader";
+import { loadPrices } from "./features/plans/prices/pricesLoader";
 import { loadStructure } from "./features/structures/structureLoader";
 import NotFound from "./pages/NotFound";
 import PageLoading from "./components/PageLoading";
@@ -49,14 +51,13 @@ const router = createBrowserRouter([
       {
         id: "plan",
         path: "plans/:planId",
+        loader: loadPlan,
+        // Load once per plan; plan edits refresh only the calculation.
+        shouldRevalidate: ({ currentParams, nextParams }) =>
+          currentParams.planId !== nextParams.planId,
         errorElement: <RouteLoadError title="Could not load this plan" />,
         ...lazyPage(() => import("./features/plans/PlanLayout")),
         children: [
-          {
-            path: "edit",
-            loader: ({ params }) =>
-              redirect(`/plans/${encodeURIComponent(params.planId!)}/`),
-          },
           {
             path: "buy",
             loader: loadBuildBuy,
@@ -76,7 +77,7 @@ const router = createBrowserRouter([
                 id: "plan-editor",
                 index: true,
                 loader: loadPlanEditor,
-                // Reload metadata on entry and plan changes; mutations refresh only the calculation.
+                // Reload the structure list on entry and plan changes; mutations refresh only the calculation.
                 shouldRevalidate: ({ currentParams, nextParams }) =>
                   currentParams.planId !== nextParams.planId,
                 ...lazyPage(() => import("./features/plans/editor/PlanPage")),
@@ -90,6 +91,7 @@ const router = createBrowserRouter([
               },
               {
                 path: "prices",
+                loader: loadPrices,
                 ...lazyPage(() => import("./features/plans/prices/PricesPage")),
               },
             ],
