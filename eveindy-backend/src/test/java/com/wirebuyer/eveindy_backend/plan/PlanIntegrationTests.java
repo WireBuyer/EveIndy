@@ -13,6 +13,7 @@ import com.wirebuyer.eveindy_backend.plan.dto.UpdatePrintOverridesRequest;
 import com.wirebuyer.eveindy_backend.plan.entity.PlanEntity;
 import com.wirebuyer.eveindy_backend.plan.repo.PlanRepository;
 import com.wirebuyer.eveindy_backend.pricing.PricingProfileService;
+import com.wirebuyer.eveindy_backend.pricing.PricingSettings;
 import com.wirebuyer.eveindy_backend.pricing.dto.SavePricingProfileRequest;
 import com.wirebuyer.eveindy_backend.security.EveOAuth2User;
 import com.wirebuyer.eveindy_backend.security.EveUserService;
@@ -273,25 +274,29 @@ class PlanIntegrationTests {
         int productID = unpriced.builds().get(0).getFirst().metadata().productID();
         int pricedMaterialID = unpriced.shoppingList().get(0).materialTypeID();
         int unpricedMaterialID = unpriced.shoppingList().get(1).materialTypeID();
-        marketPrices.replace(Map.of(MarketHub.JITA, Map.of(
-                productID, new MarketPrice(100.0, 120.0),
-                pricedMaterialID, new MarketPrice(4.0, 5.0))));
+        MarketPrice productPrice = new MarketPrice(100.0, 120.0);
+        MarketPrice materialPrice = new MarketPrice(4.0, 5.0);
+        PricingSettings defaults = PricingSettings.DEFAULT;
+        marketPrices.replace(Map.of(defaults.hub(), Map.of(
+                productID, productPrice,
+                pricedMaterialID, materialPrice)));
 
-        // no profile: the default buys at Jita sell and sells at Jita buy
+        // no profile: priced with PricingSettings.DEFAULT
         BomResult defaultPriced = bomService.calculateBom(userId, plan.getId());
         assertThat(defaultPriced.prices())
-                .containsEntry(productID, 100.0)
-                .containsEntry(pricedMaterialID, 5.0)
+                .containsEntry(productID, productPrice.get(defaults.saleSource()))
+                .containsEntry(pricedMaterialID, materialPrice.get(defaults.purchaseSource()))
                 .containsEntry(unpricedMaterialID, null)
                 .hasSize(unpriced.shoppingList().size() + 1);
 
         var profile = pricingProfileService.createPricingProfile(userId,
-                new SavePricingProfileRequest("Jita", MarketHub.JITA, PriceSource.BUY, PriceSource.SELL));
+                new SavePricingProfileRequest("Profile", defaults.hub(), PriceSource.BUY, PriceSource.SPLIT));
         service.updateDefaults(userId, plan.getId(), new UpdatePlanDefaultsRequest(null, null, profile.id()));
 
+        // profile: buys at buy, sells at split, so both differ from the default and from each other
         BomResult profilePriced = bomService.calculateBom(userId, plan.getId());
         assertThat(profilePriced.prices())
-                .containsEntry(productID, 120.0)
+                .containsEntry(productID, 110.0)
                 .containsEntry(pricedMaterialID, 4.0)
                 .containsEntry(unpricedMaterialID, null);
     }

@@ -37,6 +37,11 @@ local-backend:
 build-both: build-frontend build-backend
     echo "Building and pushing both"
 
+# Run backend tests the same way the PR workflow does
+test-backend:
+    [ -f sde/eve.db ] || just update-sde
+    cd {{project}}-backend && ./mvnw clean verify
+
 start-backend:
     cd {{project}}-backend && ./mvnw spring-boot:run "-Dspring-boot.run.profiles=dev" "-Dspring-boot.run.jvmArguments=--enable-native-access=ALL-UNNAMED"
 
