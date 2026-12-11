@@ -16,6 +16,7 @@ export async function loadBuildBuy({
   try {
     const options = await fetchBuyOptions(
       planId,
+      true,
       request.signal,
       new URL(request.url).pathname,
     );

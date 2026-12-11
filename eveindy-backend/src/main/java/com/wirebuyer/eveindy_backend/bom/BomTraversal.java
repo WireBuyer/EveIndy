@@ -17,7 +17,25 @@ public class BomTraversal {
         this.industryCatalog = industryCatalog;
     }
 
+    /**
+     * Checks that the plan's roots don't conflict, then returns the depth of every product they need.
+     * Traverses the full tree: bought prints are ignored here.
+     *
+     * @return product type ID -> its deepest layer across all roots (1 = direct input of a root)
+     * @throws IllegalArgumentException if a root is unknown, repeated, or conflicts with another root
+     */
     public Map<Integer, Integer> validateAndGetDepths(List<RootPrintEntity> rootPrints) {
+        // empty bought set = full traversal
+        return traverseRoots(rootPrints, Set.of(), true);
+    }
+
+    /** Depths that stop at bought prints. Does not validate the roots. */
+    public Map<Integer, Integer> getDepths(List<RootPrintEntity> rootPrints, Set<Integer> buyBlueprints) {
+        return traverseRoots(rootPrints, buyBlueprints, false);
+    }
+
+    private Map<Integer, Integer> traverseRoots(List<RootPrintEntity> rootPrints,
+                                                Set<Integer> buyBlueprints, boolean validate) {
         Map<Integer, Integer> depths = new HashMap<>();
         Set<Integer> selectedProducts = new HashSet<>();
         Set<Integer> usedChildren = new HashSet<>();
@@ -25,97 +43,55 @@ public class BomTraversal {
         Map<Integer, Map<Integer, Integer>> cachedDepthsByBlueprint = new HashMap<>();
         Set<Integer> uncacheableBlueprints = new HashSet<>();
 
-        // pass each root to the traversal function
         for (RootPrintEntity rootPrint : rootPrints) {
             PrintMetadata metadata = industryCatalog.getPrintMetadata(rootPrint.getBlueprintID());
             if (metadata == null) {
                 throw new IllegalArgumentException("Unknown production blueprint ID: " + rootPrint.getBlueprintID());
             }
 
-            // get the descendants and their depths
-            Set<Integer> descendants = new HashSet<>();
-            Map<Integer, Integer> rootDepths = new HashMap<>();
-            Set<Integer> activePrints = new HashSet<>();
-            traversePrint(metadata, 0, descendants, rootDepths, activePrints,
-                    cachedDepthsByBlueprint, uncacheableBlueprints);
+            // get the depth of each product this root needs, without going below prints marked as buy
+            Map<Integer, Integer> rootDepths = computeDescendantDepths(metadata, new HashSet<>(),
+                    cachedDepthsByBlueprint, uncacheableBlueprints, buyBlueprints);
 
-            // perform the validation to check if the current passed root is valid
-            if (selectedProducts.contains(metadata.productID())) {
-                throw new IllegalArgumentException(
-                        metadata.blueprintName() + " cannot be selected because "
-                                + metadata.productName() + " is already selected.");
-            }
-            if (usedChildren.contains(metadata.productID())) {
-                throw new IllegalArgumentException(
-                        metadata.blueprintName() + " cannot be selected because "
-                                + metadata.productName() + " is already required by another selection.");
-            }
-            for (int selectedProduct : selectedProducts) {
-                if (descendants.contains(selectedProduct)) {
-                    String selectedProductName = industryCatalog.getPrintMetadataForProduct(selectedProduct)
-                            .productName();
+            // check this root against the earlier roots; throws on a conflict
+            if (validate) {
+                Set<Integer> descendants = rootDepths.keySet();
+                if (selectedProducts.contains(metadata.productID())) {
                     throw new IllegalArgumentException(
-                            metadata.blueprintName() + " cannot be selected because it requires an existing root: "
-                                    + selectedProductName + ".");
+                            metadata.blueprintName() + " cannot be selected because "
+                                    + metadata.productName() + " is already selected.");
                 }
+                if (usedChildren.contains(metadata.productID())) {
+                    throw new IllegalArgumentException(
+                            metadata.blueprintName() + " cannot be selected because "
+                                    + metadata.productName() + " is already required by another selection.");
+                }
+                for (int selectedProduct : selectedProducts) {
+                    if (descendants.contains(selectedProduct)) {
+                        String selectedProductName = industryCatalog.getPrintMetadataForProduct(selectedProduct)
+                                .productName();
+                        throw new IllegalArgumentException(
+                                metadata.blueprintName() + " cannot be selected because it requires an existing root: "
+                                        + selectedProductName + ".");
+                    }
+                }
+                selectedProducts.add(metadata.productID());
+                usedChildren.addAll(descendants);
             }
 
-            selectedProducts.add(metadata.productID());
-            usedChildren.addAll(descendants);
+            // keep the deepest depth for products shared by several roots
             rootDepths.forEach((productID, depth) -> depths.merge(productID, depth, Math::max));
         }
         return depths;
     }
 
-    // Original traversal, retained for comparison.
-    // private void traversePrint(
-    //         PrintMetadata metadata,
-    //         int depth,
-    //         Set<Integer> descendants,
-    //         Map<Integer, Integer> depths,
-    //         Set<Integer> activePrints) {
-    //     activePrints.add(metadata.blueprintID());
-    //     List<MaterialInput> inputs = industryCatalog.getMaterialInputs(metadata.blueprintID(), metadata.activity());
-    //
-    //     for (MaterialInput input : inputs) {
-    //         int productID = input.materialTypeID();
-    //         int materialDepth = depth + 1;
-    //         descendants.add(productID);
-    //         depths.merge(productID, materialDepth, Math::max);
-    //
-    //         PrintMetadata childMetadata = industryCatalog.getPrintMetadataForProduct(productID);
-    //         if (childMetadata == null || activePrints.contains(childMetadata.blueprintID())) {
-    //             continue;
-    //         }
-    //         traversePrint(childMetadata, materialDepth, descendants, depths, activePrints);
-    //     }
-    //     activePrints.remove(metadata.blueprintID());
-    // }
-
     /** Reuses cycle-free subtree depths while preserving the existing recursion guard. */
-    private void traversePrint(
-            PrintMetadata metadata,
-            int depth,
-            Set<Integer> descendants,
-            Map<Integer, Integer> depths,
-            Set<Integer> activePrints,
-            Map<Integer, Map<Integer, Integer>> cachedDepthsByBlueprint,
-            Set<Integer> uncacheableBlueprints) {
-        Map<Integer, Integer> relativeDepths = collectRelativeDepths(
-                metadata, activePrints, cachedDepthsByBlueprint, uncacheableBlueprints
-            );
-        descendants.addAll(relativeDepths.keySet());
-
-        // offset the subtree's relative depths by this blueprint's starting depth
-        relativeDepths.forEach((productID, relativeDepth) ->
-                depths.merge(productID, depth + relativeDepth, Math::max));
-    }
-
-    private Map<Integer, Integer> collectRelativeDepths(
+    private Map<Integer, Integer> computeDescendantDepths(
             PrintMetadata print,
             Set<Integer> activePrints,
             Map<Integer, Map<Integer, Integer>> cachedDepthsByBlueprint,
-            Set<Integer> uncacheableBlueprints) {
+            Set<Integer> uncacheableBlueprints,
+            Set<Integer> buyBlueprints) {
         // reuse completed depths when another branch reaches the same blueprint
         Map<Integer, Integer> cached = cachedDepthsByBlueprint.get(print.blueprintID());
         if (cached != null) {
@@ -131,7 +107,8 @@ public class BomTraversal {
             relativeDepths.merge(productID, 1, Math::max);
 
             PrintMetadata child = industryCatalog.getPrintMetadataForProduct(productID);
-            if (child == null) {
+            if (child == null || buyBlueprints.contains(child.blueprintID())) {
+                // bought prints keep their own depth but their inputs are not traversed
                 continue;
             }
             if (activePrints.contains(child.blueprintID())) {
@@ -139,8 +116,8 @@ public class BomTraversal {
                 uncacheableBlueprints.addAll(activePrints);
                 continue;
             }
-            Map<Integer, Integer> childDepths = collectRelativeDepths(
-                    child, activePrints, cachedDepthsByBlueprint, uncacheableBlueprints);
+            Map<Integer, Integer> childDepths = computeDescendantDepths(
+                    child, activePrints, cachedDepthsByBlueprint, uncacheableBlueprints, buyBlueprints);
             // child depths are relative to the child blueprint, so add one for its parent
             childDepths.forEach((childProductID, childDepth) -> {
                 int depthFromCurrentBlueprint = childDepth + 1;

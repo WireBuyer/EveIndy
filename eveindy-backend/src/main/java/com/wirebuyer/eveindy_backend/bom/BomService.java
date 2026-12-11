@@ -55,9 +55,11 @@ public class BomService {
         PlanEntity planEntity = planRepository.findByIdAndUser_Id(planId, dbId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Plan not found"));
         List<RootPrintEntity> rootPrints = planEntity.getRootPrints();
-        // use the buyProductTypeIDs to prevent recursion of those marked ids
-        Set<Integer> buyProductTypeIDs = planEntity.getBuyPrints().stream()
+        Set<Integer> buyBlueprints = planEntity.getBuyPrints().stream()
                 .map(BuyPrintEntity::getBlueprintID)
+                .collect(Collectors.toSet());
+        // use the buyProductTypeIDs to prevent recursion of those marked ids
+        Set<Integer> buyProductTypeIDs = buyBlueprints.stream()
                 .map(industryCatalog::getPrintMetadata)
                 .filter(Objects::nonNull)
                 .map(PrintMetadata::productID)
@@ -71,8 +73,8 @@ public class BomService {
         // stores the defaults and a map of the overrides
         StructureAssignments structures = getStructureAssignments(dbId, planEntity);
 
-        // get the depth of each print
-        Map<Integer, Integer> depths = bomTraversal.validateAndGetDepths(rootPrints);
+        // get the depth of each print, skipping everything below prints marked as buy
+        Map<Integer, Integer> depths = bomTraversal.getDepths(rootPrints, buyBlueprints);
 
         BomResult result = bomCalculator.calculate(rootPrints, depths, buyProductTypeIDs, childOverrides,
                 structures);

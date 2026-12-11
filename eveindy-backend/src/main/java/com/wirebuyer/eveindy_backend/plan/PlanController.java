@@ -92,8 +92,9 @@ public class PlanController {
     // List buildable descendants and their saved buy selections.
     @GetMapping("/{planId}/buy-options")
     public Map<Integer, List<BuyOptionDto>> getBuyOptions(@AuthenticationPrincipal EveOAuth2User principal,
-                                                          @PathVariable UUID planId) {
-        return buyPrintService.getBuyOptions(userId(principal), planId);
+                                                          @PathVariable UUID planId,
+                                                          @RequestParam(defaultValue = "false") boolean pruned) {
+        return buyPrintService.getBuyOptions(userId(principal), planId, pruned);
     }
 
     @PatchMapping("/{planId}/buy-prints")

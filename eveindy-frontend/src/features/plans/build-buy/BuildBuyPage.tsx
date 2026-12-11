@@ -2,20 +2,22 @@ import { useState } from "react";
 import { useLoaderData } from "react-router";
 import {
   Alert,
-  Badge,
   Box,
   Button,
-  Card,
-  Checkbox,
   Group,
-  SimpleGrid,
   Stack,
+  Switch,
   Tabs,
   Text,
   Title,
 } from "@mantine/core";
 import { ApiError, apiFetch } from "../../../lib/api";
-import { fetchBuyOptions, type BuyOptionsByDepth } from "./buildBuyApi";
+import ActivitySection from "./ActivitySection";
+import {
+  fetchBuyOptions,
+  type BuyOption,
+  type BuyOptionsByDepth,
+} from "./buildBuyApi";
 import type { BuildBuyLoaderData } from "./buildBuyLoader";
 
 function BuildBuyEditor({
@@ -31,15 +33,17 @@ function BuildBuyEditor({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  // matches the loader, which loads the pruned view
+  const [pruned, setPruned] = useState(true);
+  const [loadingView, setLoadingView] = useState(false);
 
   const allOptions = Object.values(options).flat();
   const depths = Object.keys(options);
   const visibleLayer = depths.some((depth) => depth === activeLayer)
     ? activeLayer
     : (depths[0] ?? null);
-  const changed = allOptions.filter(
-    (option) => draft[option.blueprintID] !== undefined,
-  );
+  // read from the draft, not the visible options, so changes to prints hidden by the view are kept
+  const changed = Object.keys(draft).map(Number);
 
   function toggleChoice(blueprintID: number, savedBuy: boolean) {
     setDraft((previous) => {
@@ -52,11 +56,11 @@ function BuildBuyEditor({
     setError(null);
   }
 
-  function selectLayer(depth: string, selected: boolean) {
+  function selectGroup(group: BuyOption[], selected: boolean) {
     if (saving) return;
     setDraft((previous) => {
       const next = { ...previous };
-      for (const option of options[depth]) {
+      for (const option of group) {
         if (selected) next[option.blueprintID] = !option.buy;
         else delete next[option.blueprintID];
       }
@@ -66,6 +70,27 @@ function BuildBuyEditor({
     setError(null);
   }
 
+  async function changeView(nextPruned: boolean) {
+    if (saving || loadingView) return;
+    setLoadingView(true);
+    setError(null);
+    try {
+      setOptions(await fetchBuyOptions(planId, nextPruned));
+      setPruned(nextPruned);
+    } catch (error) {
+      if (error instanceof ApiError && error.redirected) {
+        return;
+      }
+      setError(
+        error instanceof Error
+          ? error.message
+          : "Could not change the view. Please try again.",
+      );
+    } finally {
+      setLoadingView(false);
+    }
+  }
+
   function discard() {
     setDraft({});
     setSaved(false);
@@ -73,7 +98,7 @@ function BuildBuyEditor({
   }
 
   async function save() {
-    if (saving || changed.length === 0) return;
+    if (saving || loadingView || changed.length === 0) return;
     setSaving(true);
     setSaved(false);
     setError(null);
@@ -86,16 +111,12 @@ function BuildBuyEditor({
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          buy: changed
-            .filter((option) => draft[option.blueprintID])
-            .map((option) => option.blueprintID),
-          build: changed
-            .filter((option) => !draft[option.blueprintID])
-            .map((option) => option.blueprintID),
+          buy: changed.filter((blueprintID) => draft[blueprintID]),
+          build: changed.filter((blueprintID) => !draft[blueprintID]),
         }),
       });
       persisted = true;
-      const refreshed = await fetchBuyOptions(planId);
+      const refreshed = await fetchBuyOptions(planId, pruned);
       setOptions(refreshed);
       setDraft({});
       setSaved(true);
@@ -121,7 +142,7 @@ function BuildBuyEditor({
         Build / buy
       </Title>
       {error && (
-        <Alert color="red" title="Could not finish saving" role="alert">
+        <Alert color="red" title="Something went wrong" role="alert">
           {error}
         </Alert>
       )}
@@ -153,6 +174,13 @@ function BuildBuyEditor({
                 Choices saved.
               </Text>
             )}
+            <Switch
+              ml="auto"
+              label="Show all prints"
+              checked={!pruned}
+              disabled={saving || loadingView}
+              onChange={(event) => changeView(!event.currentTarget.checked)}
+            />
           </Group>
           <Text size="xs" c="dimmed" role="status">
             {changed.length} unsaved changes
@@ -174,83 +202,36 @@ function BuildBuyEditor({
                 ))}
               </Tabs.List>
             </Box>
-            {depths.map((depth) => (
-              <Tabs.Panel key={depth} value={depth} pt="sm">
-                <Group gap="xs" mb="sm">
-                  <Button
-                    size="xs"
-                    variant="default"
-                    disabled={saving}
-                    onClick={() => selectLayer(depth, true)}
-                  >
-                    Select all
-                  </Button>
-                  <Button
-                    size="xs"
-                    variant="default"
-                    disabled={saving}
-                    onClick={() => selectLayer(depth, false)}
-                  >
-                    Deselect all
-                  </Button>
-                </Group>
-                <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }} spacing="sm">
-                  {options[depth].map((option) => {
-                    const buy = draft[option.blueprintID] ?? option.buy;
-                    const pending = buy !== option.buy;
-                    return (
-                      <Card
-                        component={Checkbox.Card}
-                        key={option.blueprintID}
-                        aria-label={`Change ${option.blueprintName} from ${option.buy ? "Buy to Build" : "Build to Buy"}`}
-                        checked={pending}
-                        disabled={saving}
-                        onChange={() =>
-                          toggleChoice(option.blueprintID, option.buy)
-                        }
-                        withBorder
-                        padding="xs"
-                        radius="sm"
-                        style={
-                          pending
-                            ? {
-                                borderColor:
-                                  "var(--mantine-color-violet-filled)",
-                              }
-                            : undefined
-                        }
-                      >
-                        <Stack gap="xs">
-                          <Group align="flex-start" wrap="nowrap">
-                            <Checkbox.Indicator
-                              color="violet"
-                              disabled={saving}
-                              aria-hidden
-                            />
-                            <Box miw={0} flex={1}>
-                              <Text
-                                size="sm"
-                                fw={600}
-                                truncate
-                                title={option.blueprintName}
-                              >
-                                {option.blueprintName}
-                              </Text>
-                            </Box>
-                          </Group>
-                          <Badge
-                            color={buy ? "orange" : "blue"}
-                            variant="light"
-                          >
-                            {buy ? "Buy" : "Build"}
-                          </Badge>
-                        </Stack>
-                      </Card>
-                    );
-                  })}
-                </SimpleGrid>
-              </Tabs.Panel>
-            ))}
+            {depths.map((depth) => {
+              const layer = options[depth];
+              const manufacturing = layer.filter(
+                (option) => option.activity === "MANUFACTURING",
+              );
+              const reactions = layer.filter(
+                (option) => option.activity === "REACTION",
+              );
+
+              return (
+                <Tabs.Panel key={depth} value={depth} pt="sm">
+                  <ActivitySection
+                    label="Manufacturing"
+                    options={manufacturing}
+                    draft={draft}
+                    saving={saving}
+                    onToggle={toggleChoice}
+                    onSelectAll={selectGroup}
+                  />
+                  <ActivitySection
+                    label="Reaction"
+                    options={reactions}
+                    draft={draft}
+                    saving={saving}
+                    onToggle={toggleChoice}
+                    onSelectAll={selectGroup}
+                  />
+                </Tabs.Panel>
+              );
+            })}
           </Tabs>
         </>
       )}

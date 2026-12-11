@@ -38,18 +38,23 @@ public class BuyPrintService {
         this.industryCatalog = industryCatalog;
     }
 
-    public Map<Integer, List<BuyOptionDto>> getBuyOptions(long userId, UUID planId) {
+    public Map<Integer, List<BuyOptionDto>> getBuyOptions(long userId, UUID planId, boolean pruned) {
         PlanEntity plan = getOwnedPlan(userId, planId);
-        Set<Integer> boughtBlueprints = buyPrintRepository.findAllByPlan_Id(planId).stream()
+        Set<Integer> buyBlueprints = buyPrintRepository.findAllByPlan_Id(planId).stream()
                 .map(BuyPrintEntity::getBlueprintID)
                 .collect(Collectors.toSet());
 
+        // pruned hides prints that are only reachable through prints marked as buy
+        Map<Integer, Integer> depths = pruned
+                ? bomTraversal.getDepths(plan.getRootPrints(), buyBlueprints)
+                : bomTraversal.validateAndGetDepths(plan.getRootPrints());
+
         Map<Integer, List<BuyOptionDto>> options = new TreeMap<>();
-        getBuyCandidates(plan).values().forEach(candidate -> {
+        toBuyCandidates(plan, depths).values().forEach(candidate -> {
             PrintMetadata metadata = candidate.metadata();
             options.computeIfAbsent(candidate.depth(), depth -> new ArrayList<>())
                     .add(new BuyOptionDto(metadata.blueprintID(), metadata.blueprintName(),
-                            boughtBlueprints.contains(metadata.blueprintID())));
+                            metadata.activity(), buyBlueprints.contains(metadata.blueprintID())));
         });
         options.values().forEach(depth ->
                 depth.sort(Comparator.comparingInt(BuyOptionDto::blueprintID)));
@@ -79,16 +84,6 @@ public class BuyPrintService {
             }
         }
 
-        // Validate the complete batch before making any changes through the repository.
-        // List<BuyPrintEntity> existing = buyPrintRepository.findAllByPlan_Id(planId);
-        // Set<Integer> boughtBlueprints = existing.stream()
-        //         .map(BuyPrintEntity::getBlueprintID)
-        //         .collect(Collectors.toSet());
-        // List<BuyPrintEntity> additions = buyBlueprints.stream()
-        //         .filter(blueprintID -> !boughtBlueprints.contains(blueprintID))
-        //         .map(blueprintID -> new BuyPrintEntity(plan, blueprintID))
-        //         .toList();
-
         if (!buildBlueprints.isEmpty()) {
             buyPrintRepository.deleteBlueprints(planId, buildBlueprints);
         }
@@ -110,11 +105,15 @@ public class BuyPrintService {
     }
 
     private Map<Integer, BuyCandidate> getBuyCandidates(PlanEntity plan) {
+        return toBuyCandidates(plan, bomTraversal.validateAndGetDepths(plan.getRootPrints()));
+    }
+
+    private Map<Integer, BuyCandidate> toBuyCandidates(PlanEntity plan, Map<Integer, Integer> depths) {
         Set<Integer> rootBlueprints = plan.getRootPrints().stream()
                 .map(RootPrintEntity::getBlueprintID)
                 .collect(Collectors.toSet());
         Map<Integer, BuyCandidate> candidates = new HashMap<>();
-        bomTraversal.validateAndGetDepths(plan.getRootPrints()).forEach((productID, depth) -> {
+        depths.forEach((productID, depth) -> {
             PrintMetadata metadata = industryCatalog.getPrintMetadataForProduct(productID);
             if (metadata != null && !rootBlueprints.contains(metadata.blueprintID())) {
                 candidates.put(metadata.blueprintID(), new BuyCandidate(metadata, depth));
