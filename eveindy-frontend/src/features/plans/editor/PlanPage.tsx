@@ -16,6 +16,7 @@ import { useParams, useRevalidator, useRouteLoaderData } from "react-router";
 import { ApiError, apiFetch } from "../../../lib/api";
 import {
   estimateProfit,
+  exportVolume,
   materialCost,
   saleValue,
   type BomResponse,
@@ -135,12 +136,21 @@ function PlanEditor({ planId, bom }: { planId: string; bom: BomResponse }) {
               Correct the highlighted settings before saving.
             </Text>
           )}
-          <Text size="sm" fw={600}>
-            Est. profit:{" "}
-            {profit === null
-              ? "unknown (some items have no price)"
-              : `${Math.round(profit).toLocaleString("en-US")} ISK`}
-          </Text>
+          <Group gap="xl">
+            <Text size="sm" fw={600}>
+              Est. profit:{" "}
+              {profit === null
+                ? "unknown (some items have no price)"
+                : `${Math.round(profit).toLocaleString("en-US")} ISK`}
+            </Text>
+            <Text size="sm" fw={600}>
+              Total export:{" "}
+              {exportVolume(bom).toLocaleString("en-US", {
+                maximumFractionDigits: 2,
+              })}{" "}
+              m3
+            </Text>
+          </Group>
           <Group gap="xl">
             <Text size="sm" fw={600}>
               Total sell: {formatIsk(sale)}

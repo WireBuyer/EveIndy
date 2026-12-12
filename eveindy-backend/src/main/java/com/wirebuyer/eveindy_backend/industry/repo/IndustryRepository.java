@@ -66,6 +66,7 @@ public class IndustryRepository {
                        p.activityID,
                        bp.typeName AS blueprintName,
                        prod.typeName AS productName,
+                       prod.packagedVolume AS productVolume,
                        p.quantity AS outputPerRun,
                        a.time AS activityTime
                 FROM industryActivityProducts p
@@ -84,6 +85,7 @@ public class IndustryRepository {
                         Activity.fromId(rows.getInt("activityID")),
                         rows.getString("blueprintName"),
                         rows.getString("productName"),
+                        rows.getDouble("productVolume"),
                         rows.getLong("outputPerRun"),
                         rows.getLong("activityTime"))).list();
     }
@@ -208,6 +210,7 @@ public class IndustryRepository {
                        m.materialTypeID,
                        mat.typeName AS materialName,
                        mat.groupID,
+                       mat.packagedVolume AS volume,
                        m.quantity AS baseQuantity
                 FROM industryActivityMaterials m
                 JOIN invTypes bp ON bp.typeID = m.typeID
@@ -221,6 +224,7 @@ public class IndustryRepository {
                         rows.getInt("materialTypeID"),
                         rows.getString("materialName"),
                         rows.getInt("groupID"),
+                        rows.getDouble("volume"),
                         rows.getLong("baseQuantity"))).list();
     }
 }

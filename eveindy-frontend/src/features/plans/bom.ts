@@ -20,6 +20,8 @@ export type BomNodeDto = {
   activity: Activity;
   blueprintName: string;
   productName: string;
+  // packaged m3 of one product unit
+  productVolume: number;
   prints: number;
   me: number;
   te: number;
@@ -35,6 +37,8 @@ export type MaterialTotal = {
   materialTypeID: number;
   materialName: string;
   groupID: number;
+  // packaged m3 of one unit
+  volume: number;
   quantity: number;
 };
 
@@ -70,6 +74,15 @@ export function saleValue(bom: BomResponse): number | null {
     value += build.producedQuantity * price;
   }
   return value;
+}
+
+// Packaged m3 of all root products.
+export function exportVolume(bom: BomResponse): number {
+  let volume = 0;
+  for (const build of bom.builds[0] ?? []) {
+    volume += build.producedQuantity * build.productVolume;
+  }
+  return volume;
 }
 
 // Sale value minus job fees and material cost.

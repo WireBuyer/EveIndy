@@ -6,5 +6,7 @@ public record MaterialInput(
         int materialTypeID,
         String materialName,
         int groupID,
+        // packaged m3 of one material unit
+        double volume,
         long baseQuantity
 ) {}

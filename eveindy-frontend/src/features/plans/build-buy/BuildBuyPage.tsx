@@ -16,7 +16,7 @@ import ActivitySection from "./ActivitySection";
 import {
   fetchBuyOptions,
   type BuyOption,
-  type BuyOptionsByDepth,
+  type BuyOptions,
 } from "./buildBuyApi";
 import type { BuildBuyLoaderData } from "./buildBuyLoader";
 
@@ -25,18 +25,17 @@ function BuildBuyEditor({
   initialOptions,
 }: {
   planId: string;
-  initialOptions: BuyOptionsByDepth;
+  initialOptions: BuyOptions;
 }) {
-  const [options, setOptions] = useState(initialOptions);
+  const [allViews, setAllViews] = useState(initialOptions);
   const [draft, setDraft] = useState<Record<number, boolean>>({});
   const [activeLayer, setActiveLayer] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
-  // matches the loader, which loads the pruned view
-  const [pruned, setPruned] = useState(true);
-  const [loadingView, setLoadingView] = useState(false);
+  const [showAll, setShowAll] = useState(false);
 
+  const options = showAll ? allViews.full : allViews.pruned;
   const allOptions = Object.values(options).flat();
   const depths = Object.keys(options);
   const visibleLayer = depths.some((depth) => depth === activeLayer)
@@ -70,27 +69,6 @@ function BuildBuyEditor({
     setError(null);
   }
 
-  async function changeView(nextPruned: boolean) {
-    if (saving || loadingView) return;
-    setLoadingView(true);
-    setError(null);
-    try {
-      setOptions(await fetchBuyOptions(planId, nextPruned));
-      setPruned(nextPruned);
-    } catch (error) {
-      if (error instanceof ApiError && error.redirected) {
-        return;
-      }
-      setError(
-        error instanceof Error
-          ? error.message
-          : "Could not change the view. Please try again.",
-      );
-    } finally {
-      setLoadingView(false);
-    }
-  }
-
   function discard() {
     setDraft({});
     setSaved(false);
@@ -98,7 +76,7 @@ function BuildBuyEditor({
   }
 
   async function save() {
-    if (saving || loadingView || changed.length === 0) return;
+    if (saving || changed.length === 0) return;
     setSaving(true);
     setSaved(false);
     setError(null);
@@ -116,8 +94,7 @@ function BuildBuyEditor({
         }),
       });
       persisted = true;
-      const refreshed = await fetchBuyOptions(planId, pruned);
-      setOptions(refreshed);
+      setAllViews(await fetchBuyOptions(planId));
       setDraft({});
       setSaved(true);
     } catch (error) {
@@ -177,9 +154,8 @@ function BuildBuyEditor({
             <Switch
               ml="auto"
               label="Show all prints"
-              checked={!pruned}
-              disabled={saving || loadingView}
-              onChange={(event) => changeView(!event.currentTarget.checked)}
+              checked={showAll}
+              onChange={(event) => setShowAll(event.currentTarget.checked)}
             />
           </Group>
           <Text size="xs" c="dimmed" role="status">

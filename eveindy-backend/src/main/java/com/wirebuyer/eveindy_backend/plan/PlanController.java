@@ -1,6 +1,6 @@
 package com.wirebuyer.eveindy_backend.plan;
 
-import com.wirebuyer.eveindy_backend.plan.dto.BuyOptionDto;
+import com.wirebuyer.eveindy_backend.plan.dto.BuyOptionsDto;
 import com.wirebuyer.eveindy_backend.plan.dto.PlanListDto;
 import com.wirebuyer.eveindy_backend.plan.dto.PlanDto;
 import com.wirebuyer.eveindy_backend.plan.dto.RootPrintDto;
@@ -17,7 +17,6 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 
 @RestController
@@ -91,10 +90,9 @@ public class PlanController {
 
     // List buildable descendants and their saved buy selections.
     @GetMapping("/{planId}/buy-options")
-    public Map<Integer, List<BuyOptionDto>> getBuyOptions(@AuthenticationPrincipal EveOAuth2User principal,
-                                                          @PathVariable UUID planId,
-                                                          @RequestParam(defaultValue = "false") boolean pruned) {
-        return buyPrintService.getBuyOptions(userId(principal), planId, pruned);
+    public BuyOptionsDto getBuyOptions(@AuthenticationPrincipal EveOAuth2User principal,
+                                       @PathVariable UUID planId) {
+        return buyPrintService.getBuyOptions(userId(principal), planId);
     }
 
     @PatchMapping("/{planId}/buy-prints")

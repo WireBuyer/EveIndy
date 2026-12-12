@@ -1,10 +1,10 @@
 import type { LoaderFunctionArgs } from "react-router";
 import { ApiError, isRequestCancelled } from "../../../lib/api";
-import { fetchBuyOptions, type BuyOptionsByDepth } from "./buildBuyApi";
+import { fetchBuyOptions, type BuyOptions } from "./buildBuyApi";
 
 export type BuildBuyLoaderData = {
   planId: string;
-  options: BuyOptionsByDepth;
+  options: BuyOptions;
   error: string | null;
 };
 
@@ -16,7 +16,6 @@ export async function loadBuildBuy({
   try {
     const options = await fetchBuyOptions(
       planId,
-      true,
       request.signal,
       new URL(request.url).pathname,
     );
@@ -30,7 +29,7 @@ export async function loadBuildBuy({
     }
     return {
       planId,
-      options: {},
+      options: { full: {}, pruned: {} },
       error:
         error instanceof Error
           ? error.message

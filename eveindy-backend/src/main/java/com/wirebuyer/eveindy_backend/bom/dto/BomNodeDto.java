@@ -14,6 +14,8 @@ public record BomNodeDto(
         Activity activity,
         String blueprintName,
         String productName,
+        // packaged m3 of one product unit
+        double productVolume,
         int me,
         int te,
         long runs,
@@ -32,6 +34,7 @@ public record BomNodeDto(
                 metadata.activity(),
                 metadata.blueprintName(),
                 metadata.productName(),
+                metadata.productVolume(),
                 node.me(),
                 node.te(),
                 node.runs(),

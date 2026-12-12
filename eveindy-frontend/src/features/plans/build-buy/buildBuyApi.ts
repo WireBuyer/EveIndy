@@ -10,14 +10,19 @@ export type BuyOption = {
 
 export type BuyOptionsByDepth = Record<string, BuyOption[]>;
 
+// full: every print in the tree. pruned: hides prints only reachable through prints marked as buy.
+export type BuyOptions = {
+  full: BuyOptionsByDepth;
+  pruned: BuyOptionsByDepth;
+};
+
 export async function fetchBuyOptions(
   planId: string,
-  pruned = false,
   signal?: AbortSignal,
   pagePath?: string,
-): Promise<BuyOptionsByDepth> {
+): Promise<BuyOptions> {
   const response = await apiFetch(
-    `/api/plans/${encodeURIComponent(planId)}/buy-options?pruned=${pruned}`,
+    `/api/plans/${encodeURIComponent(planId)}/buy-options`,
     { signal },
     { pagePath },
   );

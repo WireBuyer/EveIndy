@@ -4,6 +4,7 @@ import com.wirebuyer.eveindy_backend.bom.BomTraversal;
 import com.wirebuyer.eveindy_backend.industry.IndustryCatalog;
 import com.wirebuyer.eveindy_backend.industry.domain.PrintMetadata;
 import com.wirebuyer.eveindy_backend.plan.dto.BuyOptionDto;
+import com.wirebuyer.eveindy_backend.plan.dto.BuyOptionsDto;
 import com.wirebuyer.eveindy_backend.plan.dto.UpdateBuyPrintsRequest;
 import com.wirebuyer.eveindy_backend.plan.entity.BuyPrintEntity;
 import com.wirebuyer.eveindy_backend.plan.entity.PlanEntity;
@@ -38,17 +39,22 @@ public class BuyPrintService {
         this.industryCatalog = industryCatalog;
     }
 
-    public Map<Integer, List<BuyOptionDto>> getBuyOptions(long userId, UUID planId, boolean pruned) {
+    public BuyOptionsDto getBuyOptions(long userId, UUID planId) {
         PlanEntity plan = getOwnedPlan(userId, planId);
         Set<Integer> buyBlueprints = buyPrintRepository.findAllByPlan_Id(planId).stream()
                 .map(BuyPrintEntity::getBlueprintID)
                 .collect(Collectors.toSet());
 
+        Map<Integer, Integer> fullDepths = bomTraversal.validateAndGetDepths(plan.getRootPrints());
         // pruned hides prints that are only reachable through prints marked as buy
-        Map<Integer, Integer> depths = pruned
-                ? bomTraversal.getDepths(plan.getRootPrints(), buyBlueprints)
-                : bomTraversal.validateAndGetDepths(plan.getRootPrints());
+        Map<Integer, Integer> prunedDepths = bomTraversal.getDepths(plan.getRootPrints(), buyBlueprints);
+        return new BuyOptionsDto(
+                groupByDepth(plan, fullDepths, buyBlueprints),
+                groupByDepth(plan, prunedDepths, buyBlueprints));
+    }
 
+    private Map<Integer, List<BuyOptionDto>> groupByDepth(PlanEntity plan, Map<Integer, Integer> depths,
+                                                          Set<Integer> buyBlueprints) {
         Map<Integer, List<BuyOptionDto>> options = new TreeMap<>();
         toBuyCandidates(plan, depths).values().forEach(candidate -> {
             PrintMetadata metadata = candidate.metadata();

@@ -194,7 +194,7 @@ class StructureCalculatorTests {
     void activityDtoFieldIsTheActivityName() {
         var mapper = JsonMapper.builder().build();
         for (Activity activity : Activity.values()) {
-            var dto = new BomNodeDto(1, 2, activity, "Blueprint", "Product", 10, 20,
+            var dto = new BomNodeDto(1, 2, activity, "Blueprint", "Product", 1.0, 10, 20,
                     1, 1, 1, 1, 60, new JobFees(0.0, 0.0, 0.0), null);
             var json = mapper.readTree(mapper.writeValueAsString(dto));
             assertThat(json.get("activity").asString()).isEqualTo(activity.name());

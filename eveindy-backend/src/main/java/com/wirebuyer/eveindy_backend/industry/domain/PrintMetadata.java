@@ -8,6 +8,8 @@ public record PrintMetadata(
         Activity activity,
         String blueprintName,
         String productName,
+        // packaged m3 of one product unit
+        double productVolume,
         long outputPerRun,
         long activityTime
 ) {}

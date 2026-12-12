@@ -153,7 +153,8 @@ public class BomCalculator {
             long inputPerPrint = Math.max(runs,
                     (long) Math.ceil(Math.round(unroundedQuantityPerPrint * 100.0) / 100.0));
             long quantity = inputPerPrint * prints;
-            materials.add(new MaterialTotal(input.materialTypeID(), input.materialName(), input.groupID(), quantity));
+            materials.add(new MaterialTotal(input.materialTypeID(), input.materialName(), input.groupID(),
+                    input.volume(), quantity));
         }
 
         long timePerPrint = calculateTime(metadata, te, runs, structureSettings.timeModifier());
