@@ -6,6 +6,7 @@ x-logging: &default-logging
 
 services:
   db:
+    restart: unless-stopped
     expose:
       - "5432"
     logging: *default-logging
@@ -13,8 +14,14 @@ services:
   frontend:
     image: osakasfavoritedev/eveindy-frontend:latest
     container_name: eveindy-frontend
+    restart: unless-stopped
     expose:
       - "5173"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:5173/"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
     logging: *default-logging
     networks:
       - caddy-network
@@ -22,6 +29,7 @@ services:
   backend:
     image: osakasfavoritedev/eveindy-backend:latest
     container_name: eveindy-backend
+    restart: unless-stopped
     environment:
       SPRING_PROFILES_ACTIVE: prod
     env_file:
@@ -32,9 +40,26 @@ services:
       - eveindy_data:/data
     expose:
       - "8080"
+    # the base image has no curl or wget, so bash opens a TCP connection, sends a plain HTTP request
+    # and passes only on a 200 status line (actuator returns 503 when DOWN)
+    healthcheck:
+      test:
+        - CMD
+        - bash
+        - -c
+        - >-
+          exec 3<>/dev/tcp/localhost/8080
+          && printf 'GET /actuator/health HTTP/1.0\r\nHost: localhost\r\n\r\n' >&3
+          && head -n1 <&3 | grep -q ' 200 '
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      # failures while Spring Boot starts up don't count
+      start_period: 60s
     logging: *default-logging
     depends_on:
-      - db
+      db:
+        condition: service_healthy
     networks:
       - caddy-network
       - default

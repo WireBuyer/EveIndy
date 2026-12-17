@@ -28,8 +28,6 @@ public class SecurityConfig {
         http
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(protectedRequests).authenticated()
-                        // Adjust these to your actual protected routes
-                        .requestMatchers("/api/test" ).authenticated()
                         .anyRequest().permitAll()
                 )
                 .exceptionHandling(exceptions -> exceptions.defaultAuthenticationEntryPointFor(
