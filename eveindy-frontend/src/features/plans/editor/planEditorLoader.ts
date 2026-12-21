@@ -3,18 +3,23 @@ import {
   getStructures,
   type StructureSummary,
 } from "../../structures/structuresApi";
+import {
+  getBlueprints,
+  type BlueprintOption,
+} from "../../../lib/blueprintsApi";
 
 // The plan itself comes from the parent "plan" route; see ../planLoader.ts.
 export type PlanEditorData = {
   structures: StructureSummary[];
+  blueprints: BlueprintOption[];
 };
 
 export async function loadPlanEditor({
   request,
 }: LoaderFunctionArgs): Promise<PlanEditorData> {
-  const structures = await getStructures(
-    request.signal,
-    new URL(request.url).pathname,
-  );
-  return { structures };
+  const [structures, blueprints] = await Promise.all([
+    getStructures(request.signal, new URL(request.url).pathname),
+    getBlueprints(),
+  ]);
+  return { structures, blueprints };
 }

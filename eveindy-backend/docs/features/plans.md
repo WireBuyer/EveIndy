@@ -83,17 +83,26 @@ using the plan ID and blueprint ID.
 
 `planId` is the plan UUID; `rootId` is the root's integer blueprint ID.
 
-Root POST accepts the print name as a plain-text request body (`Content-Type:
-text/plain`):
+Root POST accepts a JSON body with the blueprint ID:
 
-```text
-Raven Blueprint
+```json
+{ "blueprintID": 688 }
 ```
 
-The service trims the name and resolves it using the existing name-to-type-ID
-map through the injected `IndustryCatalog.typeIDFromName`. Unknown names
+The service looks the ID up with `IndustryCatalog.getPrintMetadata`. Unknown IDs
 return `400`.
-The resolved numeric blueprint ID is stored with ME 0, TE 0, 1 run, and 1 print.
+The blueprint ID is stored with ME 0, TE 0, 1 run, and 1 print.
+
+The frontend gets the choices from `GET /api/blueprints`, a public endpoint that
+returns every blueprint and reaction formula, sorted by blueprint name:
+
+```json
+[{ "blueprintID": 688, "blueprintName": "Raven Blueprint" }]
+```
+
+`GET /api/blueprints?researchableOnly=true` returns only blueprints that can be
+researched for ME or TE (SDE activities 3 and 4). This drops reaction formulas
+and blueprints that can't be researched.
 
 Update a root's production settings through the [batch print-settings endpoint](#batch-print-settings).
 For one root, send one entry in `roots` and an empty `children` list. Remove and

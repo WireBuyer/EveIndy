@@ -28,10 +28,10 @@ public class IndustryCatalog {
             Map.entry(35836, "Tatara")
     );
 
-    private final Map<String, Integer> nameToTypeId;
     private final Map<String, Integer> structureNameToTypeId;
     private final Map<Integer, PrintMetadata> blueprintIdToMetadata;
     private final Map<Integer, PrintMetadata> productIdToMetadata;
+    private final Set<Integer> researchableBlueprintIds;
     private final Map<Integer, Map<Activity, List<MaterialInput>>> materialsForPrint;
     private final Map<Integer, Security> systemSecurity;
     private final Map<String, Integer> systemNameToId;
@@ -41,14 +41,10 @@ public class IndustryCatalog {
     private final Map<String, Integer> rigNameToTypeId;
 
     public IndustryCatalog(IndustryRepository industryRepository) {
-        Map<String, Integer> typeIDs = new HashMap<>();
         Map<Integer, PrintMetadata> printMetadata = new LinkedHashMap<>();
         for (PrintMetadata metadata : industryRepository.loadPrintMetadata()) {
-            typeIDs.put(metadata.blueprintName().strip().toLowerCase(Locale.ROOT), metadata.blueprintID());
-            typeIDs.put(metadata.productName().strip().toLowerCase(Locale.ROOT), metadata.productID());
             printMetadata.put(metadata.blueprintID(), metadata);
         }
-        this.nameToTypeId = Map.copyOf(typeIDs);
         this.blueprintIdToMetadata = Collections.unmodifiableMap(printMetadata);
 
         Map<String, Integer> structureIDs = new HashMap<>();
@@ -61,6 +57,7 @@ public class IndustryCatalog {
             productMetadata.put(metadata.productID(), metadata);
         }
         this.productIdToMetadata = Map.copyOf(productMetadata);
+        this.researchableBlueprintIds = industryRepository.loadResearchableBlueprintIDs();
 
         Map<Integer, Map<Activity, List<MaterialInput>>> materials = new HashMap<>();
         for (MaterialInput input : industryRepository.loadMaterialInputs()) {
@@ -165,12 +162,12 @@ public class IndustryCatalog {
                 .getOrDefault(activity, List.of());
     }
 
-    public int nameToTypeID(String name) {
-        Integer typeID = nameToTypeId.get(name.strip().toLowerCase(Locale.ROOT));
-        if (typeID == null) {
-            throw new IllegalArgumentException("Unknown type name: " + name);
-        }
-        return typeID;
+    public Collection<PrintMetadata> getAllPrints() {
+        return blueprintIdToMetadata.values();
+    }
+
+    public boolean isResearchable(int blueprintID) {
+        return researchableBlueprintIds.contains(blueprintID);
     }
 
     public int structureNameToTypeID(String name) {

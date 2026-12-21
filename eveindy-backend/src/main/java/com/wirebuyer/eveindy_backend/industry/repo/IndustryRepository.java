@@ -15,6 +15,7 @@ import javax.sql.DataSource;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 @Repository
 public class IndustryRepository {
@@ -88,6 +89,15 @@ public class IndustryRepository {
                         rows.getDouble("productVolume"),
                         rows.getLong("outputPerRun"),
                         rows.getLong("activityTime"))).list();
+    }
+
+    // blueprints that can be researched for ME or TE
+    public Set<Integer> loadResearchableBlueprintIDs() {
+        return Set.copyOf(jdbcClient.sql("""
+                SELECT typeID
+                FROM industryActivity
+                WHERE activityID IN (3, 4)
+                """).query(Integer.class).list());
     }
 
     public Map<Integer, String> loadRigNames() {

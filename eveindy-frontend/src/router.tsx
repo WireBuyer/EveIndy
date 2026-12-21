@@ -7,6 +7,7 @@ import { loadBuildBuy } from "./features/plans/build-buy/buildBuyLoader";
 import { loadPlanEditor } from "./features/plans/editor/planEditorLoader";
 import { loadPlan } from "./features/plans/planLoader";
 import { loadPrices } from "./features/plans/prices/pricesLoader";
+import { loadResearch } from "./features/research/researchLoader";
 import { loadStructure } from "./features/structures/structureLoader";
 import NotFound from "./pages/NotFound";
 import PageLoading from "./components/PageLoading";
@@ -40,6 +41,8 @@ const router = createBrowserRouter([
       },
       {
         path: "research",
+        loader: loadResearch,
+        errorElement: <RouteLoadError title="Could not load research" />,
         ...lazyPage(() => import("./features/research/ResearchPage")),
       },
       {

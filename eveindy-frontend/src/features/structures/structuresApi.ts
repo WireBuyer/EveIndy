@@ -1,4 +1,17 @@
+import type { ComboboxData } from "@mantine/core";
 import { apiFetch } from "../../lib/api";
+
+// structure types a user can pick, with reaction structures grouped separately
+export const STRUCTURE_TYPE_OPTIONS: ComboboxData = [
+  "Station",
+  "Raitaru",
+  "Azbel",
+  "Sotiyo",
+  {
+    group: "Reactions",
+    items: ["Athanor", "Tatara"],
+  },
+];
 
 export type StructureSummary = {
   id: string;

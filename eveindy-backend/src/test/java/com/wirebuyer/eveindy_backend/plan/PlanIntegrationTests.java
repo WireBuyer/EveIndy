@@ -80,6 +80,8 @@ class PlanIntegrationTests {
 
     private static final long USER_ID = 123456789L;
     private static final long OTHER_USER_ID = 987654321L;
+    private static final int VEXOR_BLUEPRINT = 971;
+    private static final int RAVEN_BLUEPRINT = 688;
 
     @Container
     static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:18.6");
@@ -153,7 +155,7 @@ class PlanIntegrationTests {
     @Test
     void patchesOnlySuppliedMetadataAndAllowsClearingDescription() throws Exception {
         PlanEntity plan = createPlan("Original", "Before");
-        rootPrintService.addRootPrint(owner(USER_ID).getId(), plan.getId(), "Vexor Blueprint");
+        rootPrintService.addRootPrint(owner(USER_ID).getId(), plan.getId(), VEXOR_BLUEPRINT);
 
         mvc.perform(patch("/api/plans/{planId}", plan.getId()).with(user()).with(csrfHeader())
                         .contentType(MediaType.APPLICATION_FORM_URLENCODED)
@@ -238,8 +240,8 @@ class PlanIntegrationTests {
     void calculatesBomFromPersistedRootsAndTheirSettings() {
         PlanEntity plan = createPlan("Production", null);
         long userId = owner(USER_ID).getId();
-        var vexor = rootPrintService.addRootPrint(userId, plan.getId(), "Vexor Blueprint");
-        var raven = rootPrintService.addRootPrint(userId, plan.getId(), "Raven Blueprint");
+        var vexor = rootPrintService.addRootPrint(userId, plan.getId(), VEXOR_BLUEPRINT);
+        var raven = rootPrintService.addRootPrint(userId, plan.getId(), RAVEN_BLUEPRINT);
         printSettingsService.updatePrintSettings(userId, plan.getId(), new UpdatePrintOverridesRequest(
                 List.of(new UpdatePrintOverridesRequest.RootUpdate(vexor.blueprintID(), 10, 20, 2, 3, null)),
                 List.of()));
@@ -268,7 +270,7 @@ class PlanIntegrationTests {
     void pricesShoppingListAtPurchaseSourceAndRootsAtSaleSource() {
         PlanEntity plan = createPlan("Priced", null);
         long userId = owner(USER_ID).getId();
-        rootPrintService.addRootPrint(userId, plan.getId(), "Vexor Blueprint");
+        rootPrintService.addRootPrint(userId, plan.getId(), VEXOR_BLUEPRINT);
 
         BomResult unpriced = bomService.calculateBom(userId, plan.getId());
         int productID = unpriced.builds().get(0).getFirst().metadata().productID();

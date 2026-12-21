@@ -51,23 +51,30 @@ function PlanEditor({ planId, bom }: { planId: string; bom: BomResponse }) {
   const materials = materialCost(bom);
   const profit = estimateProfit(bom);
 
-  async function changeRoots(blueprint: string | number): Promise<boolean> {
+  const rootsUrl = `/api/plans/${encodeURIComponent(planId)}/root-prints`;
+
+  async function addRoot(blueprintID: number): Promise<boolean> {
+    const added = await changeRoots(rootsUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ blueprintID }),
+    });
+    if (added) setSelectedLayer("0");
+    return added;
+  }
+
+  function removeRoot(blueprintID: number) {
+    return changeRoots(`${rootsUrl}/${blueprintID}`, { method: "DELETE" });
+  }
+
+  // Sends one root change, then reloads the calculation.
+  // TODO: move the root add/delete requests into plansApi.ts like the other api calls
+  async function changeRoots(url: string, init: RequestInit): Promise<boolean> {
     if (rootsLocked) return false;
     setChangingRoots(true);
-    const url = `/api/plans/${encodeURIComponent(planId)}/root-prints`;
     try {
-      await apiFetch(
-        typeof blueprint === "string" ? url : `${url}/${blueprint}`,
-        typeof blueprint === "string"
-          ? {
-              method: "POST",
-              headers: { "Content-Type": "text/plain" },
-              body: blueprint,
-            }
-          : { method: "DELETE" },
-      );
+      await apiFetch(url, init);
       await revalidator.revalidate();
-      if (typeof blueprint === "string") setSelectedLayer("0");
       return true;
     } catch (error) {
       // apiFetch logs HTTP errors and applies the existing redirect policy.
@@ -81,7 +88,7 @@ function PlanEditor({ planId, bom }: { planId: string; bom: BomResponse }) {
   return (
     <Stack gap="sm">
       <Title order={1}>Plan</Title>
-      <AddBlueprintForm disabled={rootsLocked} onAdd={changeRoots} />
+      <AddBlueprintForm disabled={rootsLocked} onAdd={addRoot} />
       <DefaultStructures disabled={busy} onSavingChange={setSavingDefaults} />
       <Title order={2} size="h4">
         Build settings
@@ -206,7 +213,7 @@ function PlanEditor({ planId, bom }: { planId: string; bom: BomResponse }) {
                         {...(layer === "0"
                           ? {
                               onRemove: () => {
-                                void changeRoots(build.blueprintID);
+                                void removeRoot(build.blueprintID);
                               },
                               removeDisabled: rootsLocked,
                             }

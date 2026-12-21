@@ -40,15 +40,13 @@ public class RootPrintService {
     }
 
     @Transactional
-    public RootPrintDto addRootPrint(long userId, UUID planId, String blueprintName) {
+    public RootPrintDto addRootPrint(long userId, UUID planId, int blueprintID) {
         // Lock the plan until commit so concurrent additions validate against the latest roots.
         PlanEntity plan = findLockedOwnedPlan(userId, planId);
 
-        int blueprintID;
-        try {
-            blueprintID = industryCatalog.nameToTypeID(blueprintName);
-        } catch (IllegalArgumentException exception) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, exception.getMessage(), exception);
+        PrintMetadata metadata = industryCatalog.getPrintMetadata(blueprintID);
+        if (metadata == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown blueprint ID: " + blueprintID);
         }
 
         // check for duplicates
@@ -76,8 +74,7 @@ public class RootPrintService {
 
         // save if all checks passed
         plan.getRootPrints().add(root);
-        String name = industryCatalog.getPrintMetadata(root.getBlueprintID()).blueprintName();
-        return new RootPrintDto(root.getBlueprintID(), name,
+        return new RootPrintDto(root.getBlueprintID(), metadata.blueprintName(),
                 root.getMe(), root.getTe(), root.getRuns(), root.getPrints());
     }
 

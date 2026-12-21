@@ -1,5 +1,6 @@
 package com.wirebuyer.eveindy_backend.plan;
 
+import com.wirebuyer.eveindy_backend.plan.dto.AddRootPrintRequest;
 import com.wirebuyer.eveindy_backend.plan.dto.BuyOptionsDto;
 import com.wirebuyer.eveindy_backend.plan.dto.PlanListDto;
 import com.wirebuyer.eveindy_backend.plan.dto.PlanDto;
@@ -111,12 +112,13 @@ public class PlanController {
         printSettingsService.updatePrintSettings(userId(principal), planId, input);
     }
 
-    // Add a root print by name to an owned plan.
+    // Add a root print by blueprint ID to an owned plan.
     @PostMapping("/{planId}/root-prints")
     @ResponseStatus(HttpStatus.CREATED)
     public RootPrintDto addRootPrint(@AuthenticationPrincipal EveOAuth2User principal,
-                                        @PathVariable UUID planId, @RequestBody String blueprintName) {
-        return rootPrintService.addRootPrint(userId(principal), planId, blueprintName);
+                                     @PathVariable UUID planId,
+                                     @Valid @RequestBody AddRootPrintRequest input) {
+        return rootPrintService.addRootPrint(userId(principal), planId, input.blueprintID());
     }
 
     // Remove a root print from an owned plan.

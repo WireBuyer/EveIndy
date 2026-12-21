@@ -1,55 +1,48 @@
-import { useState, type SubmitEvent } from "react";
-import { Button, Group, TextInput } from "@mantine/core";
+import { useMemo, useState, type SubmitEvent } from "react";
+import { Button, Group } from "@mantine/core";
 import { useRouteLoaderData } from "react-router";
+import BlueprintSelect from "../../../components/BlueprintSelect";
 import type { BomResponse } from "../bom";
+import type { PlanEditorData } from "./planEditorLoader";
 
 type AddBlueprintFormProps = {
   disabled: boolean;
-  onAdd: (name: string) => Promise<boolean>;
+  onAdd: (blueprintID: number) => Promise<boolean>;
 };
 
 function AddBlueprintForm({ disabled, onAdd }: AddBlueprintFormProps) {
   const bom = useRouteLoaderData<BomResponse>("bom")!;
-  const [blueprintName, setBlueprintName] = useState("");
-  const [duplicateError, setDuplicateError] = useState(false);
-  const name = blueprintName.trim();
+  const { blueprints } = useRouteLoaderData<PlanEditorData>("plan-editor")!;
+  const [blueprintID, setBlueprintID] = useState<number | null>(null);
+
+  // Blueprints already in the plan are left out, so they can't be added twice.
+  const available = useMemo(() => {
+    const roots = new Set(
+      (bom.builds[0] ?? []).map((root) => root.blueprintID),
+    );
+    return blueprints.filter((blueprint) => !roots.has(blueprint.blueprintID));
+  }, [blueprints, bom]);
 
   async function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (disabled || !name) return;
-    const duplicate = (bom.builds[0] ?? []).some(
-      (root) => root.blueprintName.toLowerCase() === name.toLowerCase(),
-    );
-    setDuplicateError(duplicate);
-    if (!duplicate && (await onAdd(name))) setBlueprintName("");
+    if (disabled || blueprintID === null) return;
+    if (await onAdd(blueprintID)) setBlueprintID(null);
   }
 
   return (
     <form onSubmit={submit}>
-      <TextInput
-        label="Blueprint"
-        name="blueprintName"
-        placeholder="Enter a blueprint"
-        value={blueprintName}
-        disabled={disabled}
-        onChange={(event) => {
-          setBlueprintName(event.currentTarget.value);
-          setDuplicateError(false);
-        }}
-        error={
-          duplicateError ? "This blueprint is already in the plan" : undefined
-        }
-        w={430}
-        maw="100%"
-        inputContainer={(input) => (
-          <Group gap="sm" wrap="nowrap">
-            {input}
-            <Button type="submit" disabled={disabled || !name}>
-              Add
-            </Button>
-          </Group>
-        )}
-      />
+      {/* flex-end lines the button up with the input, not its label */}
+      <Group align="flex-end" gap="sm" wrap="nowrap">
+        <BlueprintSelect
+          blueprints={available}
+          value={blueprintID}
+          onChange={setBlueprintID}
+          disabled={disabled}
+        />
+        <Button type="submit" disabled={disabled || blueprintID === null}>
+          Add
+        </Button>
+      </Group>
     </form>
   );
 }

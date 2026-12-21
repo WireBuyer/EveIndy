@@ -10,7 +10,11 @@ import {
   Title,
 } from "@mantine/core";
 import { ApiError } from "../../lib/api";
-import { saveStructure, type Structure } from "./structuresApi";
+import {
+  saveStructure,
+  STRUCTURE_TYPE_OPTIONS,
+  type Structure,
+} from "./structuresApi";
 
 type StructureFormProps = {
   structure?: Structure;
@@ -83,16 +87,7 @@ function StructureForm({ structure, onSaved, onCancel }: StructureFormProps) {
               label="Type"
               name="structureName"
               placeholder="Select"
-              data={[
-                "Station",
-                "Raitaru",
-                "Azbel",
-                "Sotiyo",
-                {
-                  group: "Reactions",
-                  items: ["Athanor", "Tatara"],
-                },
-              ]}
+              data={STRUCTURE_TYPE_OPTIONS}
               value={structureName}
               onChange={setStructureName}
               allowDeselect={false}

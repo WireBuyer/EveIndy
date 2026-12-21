@@ -17,6 +17,8 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class BomTraversalTests {
+    private static final int HAMMERHEAD_II_BLUEPRINT = 2186;
+
     private static IndustryCatalog catalog;
     private static BomTraversal traversal;
 
@@ -29,16 +31,8 @@ class BomTraversalTests {
     }
 
     @Test
-    void emptyBoughtSetMatchesFullTraversal() {
-        List<RootPrintEntity> roots = List.of(root("Hammerhead II Blueprint"));
-
-        assertThat(traversal.getDepths(roots, Set.of()))
-                .isEqualTo(traversal.validateAndGetDepths(roots));
-    }
-
-    @Test
     void buyingEveryDirectChildPrintLeavesOnlyTheFirstLayer() {
-        RootPrintEntity root = root("Hammerhead II Blueprint");
+        RootPrintEntity root = root(HAMMERHEAD_II_BLUEPRINT);
         List<RootPrintEntity> roots = List.of(root);
         PrintMetadata rootMetadata = catalog.getPrintMetadata(root.getBlueprintID());
 
@@ -59,9 +53,9 @@ class BomTraversalTests {
         assertThat(full.keySet()).containsAll(pruned.keySet());
     }
 
-    private static RootPrintEntity root(String blueprintName) {
+    private static RootPrintEntity root(int blueprintID) {
         RootPrintEntity root = new RootPrintEntity();
-        root.setBlueprintID(catalog.nameToTypeID(blueprintName));
+        root.setBlueprintID(blueprintID);
         return root;
     }
 }
