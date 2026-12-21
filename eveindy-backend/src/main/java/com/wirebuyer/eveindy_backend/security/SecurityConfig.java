@@ -9,8 +9,6 @@ import org.springframework.security.config.annotation.web.configurers.CsrfConfig
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.logout.HttpStatusReturningLogoutSuccessHandler;
-import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
-import org.springframework.security.web.util.matcher.OrRequestMatcher;
 
 @Configuration
 @EnableWebSecurity
@@ -18,20 +16,23 @@ public class SecurityConfig {
 
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http, EveUserService eveUserService) {
-        var paths = PathPatternRequestMatcher.withDefaults();
-        var protectedRequests = new OrRequestMatcher(
-                paths.matcher("/api/plans/**"),
-                paths.matcher("/api/structures/**"),
-                paths.matcher("/api/pricing-profiles/**"),
-                paths.matcher("/api/calculate")
-        );
         http
+                // everything not listed here needs login, so a new endpoint is protected by default.
+                // login and logout don't need listing: their filters handle them before this check runs
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(protectedRequests).authenticated()
-                        .anyRequest().permitAll()
+                        .requestMatchers(
+                                "/api/blueprints",
+                                // returns 401 itself when signed out
+                                "/api/me",
+                                // docker health check
+                                "/actuator/health",
+                                // spring forwards errors here, so a 400 on a public endpoint would become a 401
+                                "/error"
+                        ).permitAll()
+                        .anyRequest().authenticated()
                 )
-                .exceptionHandling(exceptions -> exceptions.defaultAuthenticationEntryPointFor(
-                        new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED), protectedRequests))
+                .exceptionHandling(exceptions -> exceptions.authenticationEntryPoint(
+                        new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
                 .csrf(CsrfConfigurer::spa)
                 .oauth2Login(oauth -> oauth
                         .authorizationEndpoint(endpoint -> endpoint
