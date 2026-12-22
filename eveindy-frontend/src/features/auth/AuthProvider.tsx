@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { apiFetch } from "../../lib/api";
+import { apiFetch, setOnUnauthorized } from "../../lib/api";
 import {
   AuthContext,
   getCurrentUser,
@@ -25,6 +25,11 @@ function AuthProvider({ children }: { children: ReactNode }) {
     getCurrentUser()
       .then(setUser)
       .finally(() => setIsLoading(false));
+  }, []);
+
+  useEffect(() => {
+    setOnUnauthorized(() => setUser(null));
+    return () => setOnUnauthorized(null);
   }, []);
 
   async function logout() {

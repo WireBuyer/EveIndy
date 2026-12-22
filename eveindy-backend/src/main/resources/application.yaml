@@ -38,6 +38,10 @@ spring:
   sql:
     init:
       mode: never
+  # logins are stored in Postgres so they survive backend restarts
+  session:
+    jdbc:
+      initialize-schema: always
   # applies to every RestClient built from Boot's RestClient.Builder (currently only EsiClient)
   http:
     clients:
@@ -59,6 +63,9 @@ server:
   servlet:
     session:
       timeout: 30d
+      # without this the browser drops the login cookie when it closes
+      cookie:
+        max-age: 30d
 
 logging:
   level:

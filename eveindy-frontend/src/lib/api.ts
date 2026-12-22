@@ -17,6 +17,13 @@ export class ApiError extends Error {
   }
 }
 
+let onUnauthorized: (() => void) | null = null;
+
+// lets AuthProvider mark the user as logged out when any request gets a 401
+export function setOnUnauthorized(listener: (() => void) | null) {
+  onUnauthorized = listener;
+}
+
 export function getXsrfToken() {
   const cookie = document.cookie
     .split(";")
@@ -75,6 +82,7 @@ export async function apiFetch(
 
   init.signal?.throwIfAborted();
   if (response.ok) return response;
+  if (response.status === 401) onUnauthorized?.();
 
   // 503 means ESI data is still loading; the page shows a message instead of redirecting
   const redirected = canRedirect && ![400, 409, 503].includes(response.status);

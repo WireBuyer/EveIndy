@@ -4,7 +4,7 @@ import org.springframework.security.oauth2.core.user.DefaultOAuth2User;
 import org.springframework.security.oauth2.core.user.OAuth2User;
 
 // when the user is made in EveUserService save the dbId to to avoid another lookup when getting a user for a request
-// this is stored in memory since the securitycontext is stored in memory by default
+// this is stored in the session table (Spring Session JDBC), so it must stay serializable
 public class EveOAuth2User extends DefaultOAuth2User {
 
     private final long dbId;
