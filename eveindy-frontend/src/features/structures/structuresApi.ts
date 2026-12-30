@@ -30,22 +30,18 @@ export type Structure = StructureSummary & StructureSettings;
 
 export async function getStructures(
   signal?: AbortSignal,
-  pagePath?: string,
 ): Promise<StructureSummary[]> {
-  const response = await apiFetch("/api/structures", { signal }, { pagePath });
+  const response = await apiFetch("/api/structures", { signal });
   return response.json();
 }
 
 export async function getStructure(
   id: string,
   signal: AbortSignal,
-  pagePath: string,
 ): Promise<Structure> {
-  const response = await apiFetch(
-    `/api/structures/${encodeURIComponent(id)}`,
-    { signal },
-    { pagePath },
-  );
+  const response = await apiFetch(`/api/structures/${encodeURIComponent(id)}`, {
+    signal,
+  });
   return response.json();
 }
 

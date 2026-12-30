@@ -11,7 +11,6 @@ import {
   Title,
 } from "@mantine/core";
 import { Link, useNavigate } from "react-router";
-import { ApiError } from "../../lib/api";
 import { useAuth } from "../auth/auth";
 import StructureForm from "./StructureForm";
 import {
@@ -46,7 +45,7 @@ function UserStructures() {
           current?.filter((structure) => structure.id !== id) ?? null,
       );
     } catch (error) {
-      if (!(error instanceof ApiError)) console.error(error);
+      console.error(error);
     } finally {
       setDeletingId(null);
     }

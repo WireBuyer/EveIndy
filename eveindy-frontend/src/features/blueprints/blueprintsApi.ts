@@ -14,11 +14,7 @@ export function getBlueprints(
   let blueprints = cache.get(researchableOnly);
   if (!blueprints) {
     const query = researchableOnly ? "?researchableOnly=true" : "";
-    blueprints = apiFetch(
-      `/api/blueprints${query}`,
-      {},
-      { redirectOnHttpError: false },
-    )
+    blueprints = apiFetch(`/api/blueprints${query}`)
       .then((response) => response.json())
       .catch((error) => {
         // forget the failed request so the next visit retries

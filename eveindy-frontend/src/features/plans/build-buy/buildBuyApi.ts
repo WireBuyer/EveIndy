@@ -19,12 +19,10 @@ export type BuyOptions = {
 export async function fetchBuyOptions(
   planId: string,
   signal?: AbortSignal,
-  pagePath?: string,
 ): Promise<BuyOptions> {
   const response = await apiFetch(
     `/api/plans/${encodeURIComponent(planId)}/buy-options`,
     { signal },
-    { pagePath },
   );
 
   return response.json();

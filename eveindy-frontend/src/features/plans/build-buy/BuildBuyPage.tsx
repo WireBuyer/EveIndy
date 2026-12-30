@@ -11,7 +11,7 @@ import {
   Text,
   Title,
 } from "@mantine/core";
-import { ApiError, apiFetch } from "../../../lib/api";
+import { apiFetch } from "../../../lib/api";
 import ActivitySection from "./ActivitySection";
 import {
   fetchBuyOptions,
@@ -98,9 +98,7 @@ function BuildBuyEditor({
       setDraft({});
       setSaved(true);
     } catch (error) {
-      if (error instanceof ApiError && error.redirected) {
-        return;
-      }
+      console.error(error);
       setError(
         persisted
           ? "Your choices were saved, but could not be reloaded. Save again to retry."

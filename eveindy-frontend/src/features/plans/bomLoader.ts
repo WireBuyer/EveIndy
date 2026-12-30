@@ -9,7 +9,6 @@ export async function loadBom({
   const response = await apiFetch(
     `/api/calculate?planId=${encodeURIComponent(params.planId!)}`,
     { signal: request.signal },
-    { pagePath: new URL(request.url).pathname },
   );
 
   return response.json();

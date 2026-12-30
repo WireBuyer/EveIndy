@@ -18,7 +18,7 @@ export async function loadPlanEditor({
   request,
 }: LoaderFunctionArgs): Promise<PlanEditorData> {
   const [structures, blueprints] = await Promise.all([
-    getStructures(request.signal, new URL(request.url).pathname),
+    getStructures(request.signal),
     getBlueprints(),
   ]);
   return { structures, blueprints };

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useRevalidator } from "react-router";
-import { ApiError, apiFetch } from "../../../lib/api";
+import { apiFetch } from "../../../lib/api";
 import type { BomNodeDto, BomResponse } from "../bom";
 
 export const buildSettingFields = [
@@ -143,9 +143,7 @@ export function useBuildSettings(planId: string, baseline: BomResponse) {
       setRootUpdates(new Map());
       setChildUpdates(new Map());
     } catch (error) {
-      if (error instanceof ApiError && error.redirected) {
-        return;
-      }
+      console.error(error);
       setError(
         error instanceof Error
           ? error.message

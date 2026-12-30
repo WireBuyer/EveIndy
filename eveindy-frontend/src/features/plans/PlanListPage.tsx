@@ -11,7 +11,6 @@ import {
   Title,
 } from "@mantine/core";
 import { Link, useNavigate } from "react-router";
-import { ApiError } from "../../lib/api";
 import { useAuth } from "../auth/auth";
 import PlanForm from "./PlanForm";
 import { deletePlan, getPlans, type PlanSummary } from "./plansApi";
@@ -39,7 +38,7 @@ function UserPlans() {
       await deletePlan(id);
       setPlans((current) => current?.filter((plan) => plan.id !== id) ?? null);
     } catch (error) {
-      if (!(error instanceof ApiError)) console.error(error);
+      console.error(error);
     } finally {
       setDeletingId(null);
     }

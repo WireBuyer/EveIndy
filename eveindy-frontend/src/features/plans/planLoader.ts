@@ -15,7 +15,6 @@ export async function loadPlan({
   const response = await apiFetch(
     `/api/plans/${encodeURIComponent(params.planId!)}`,
     { signal: request.signal },
-    { pagePath: new URL(request.url).pathname },
   );
 
   return response.json();

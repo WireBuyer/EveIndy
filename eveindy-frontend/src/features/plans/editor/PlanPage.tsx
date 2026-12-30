@@ -13,7 +13,7 @@ import {
   Title,
 } from "@mantine/core";
 import { useParams, useRevalidator, useRouteLoaderData } from "react-router";
-import { ApiError, apiFetch } from "../../../lib/api";
+import { apiFetch } from "../../../lib/api";
 import {
   estimateProfit,
   exportVolume,
@@ -77,8 +77,7 @@ function PlanEditor({ planId, bom }: { planId: string; bom: BomResponse }) {
       await revalidator.revalidate();
       return true;
     } catch (error) {
-      // apiFetch logs HTTP errors and applies the existing redirect policy.
-      if (!(error instanceof ApiError)) console.error(error);
+      console.error(error);
       return false;
     } finally {
       setChangingRoots(false);

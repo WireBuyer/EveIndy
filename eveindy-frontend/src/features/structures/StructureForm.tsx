@@ -9,7 +9,6 @@ import {
   TextInput,
   Title,
 } from "@mantine/core";
-import { ApiError } from "../../lib/api";
 import {
   saveStructure,
   STRUCTURE_TYPE_OPTIONS,
@@ -58,8 +57,7 @@ function StructureForm({ structure, onSaved, onCancel }: StructureFormProps) {
       );
       await onSaved(saved);
     } catch (error) {
-      // apiFetch already logs HTTP errors and applies the existing redirect policy.
-      if (!(error instanceof ApiError)) console.error(error);
+      console.error(error);
     } finally {
       setSaving(false);
     }

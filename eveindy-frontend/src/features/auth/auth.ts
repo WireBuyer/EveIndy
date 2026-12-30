@@ -1,5 +1,5 @@
 import { createContext, useContext } from "react";
-import { apiFetch } from "../../lib/api";
+import { ApiError, apiFetch } from "../../lib/api";
 
 export { getXsrfToken } from "../../lib/api";
 
@@ -22,13 +22,13 @@ export const AuthContext = createContext<AuthContextValue | null>(null);
 
 export async function getCurrentUser(): Promise<AuthUser | null> {
   try {
-    const response = await apiFetch(
-      "/api/me",
-      { cache: "no-store" },
-      { redirectOnHttpError: false },
-    );
+    const response = await apiFetch("/api/me", { cache: "no-store" });
     return await response.json();
-  } catch {
+  } catch (error) {
+    // 401 just means signed out
+    if (!(error instanceof ApiError && error.status === 401)) {
+      console.error(error);
+    }
     return null;
   }
 }

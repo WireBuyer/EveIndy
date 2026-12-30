@@ -7,11 +7,7 @@ export type PlanSummary = {
 };
 
 export async function getPlans(): Promise<PlanSummary[]> {
-  const response = await apiFetch(
-    "/api/plans",
-    {},
-    { redirectOnHttpError: false },
-  );
+  const response = await apiFetch("/api/plans");
   return response.json();
 }
 

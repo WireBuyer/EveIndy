@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Select, SimpleGrid, Text, Title } from "@mantine/core";
 import { useParams, useRevalidator, useRouteLoaderData } from "react-router";
-import { ApiError, apiFetch } from "../../../lib/api";
+import { apiFetch } from "../../../lib/api";
 import type { Plan } from "../planLoader";
 import type { PlanEditorData } from "./planEditorLoader";
 
@@ -48,8 +48,7 @@ function DefaultStructures({
       setDefaults(next);
       await revalidator.revalidate();
     } catch (error) {
-      // apiFetch logs HTTP errors and applies the existing redirect policy.
-      if (!(error instanceof ApiError)) console.error(error);
+      console.error(error);
     } finally {
       setPending(null);
       onSavingChange(false);

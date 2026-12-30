@@ -1,5 +1,5 @@
 import type { LoaderFunctionArgs } from "react-router";
-import { ApiError, isRequestCancelled } from "../../../lib/api";
+import { isRequestCancelled } from "../../../lib/api";
 import { fetchBuyOptions, type BuyOptions } from "./buildBuyApi";
 
 export type BuildBuyLoaderData = {
@@ -14,19 +14,11 @@ export async function loadBuildBuy({
 }: LoaderFunctionArgs): Promise<BuildBuyLoaderData> {
   const planId = params.planId!;
   try {
-    const options = await fetchBuyOptions(
-      planId,
-      request.signal,
-      new URL(request.url).pathname,
-    );
+    const options = await fetchBuyOptions(planId, request.signal);
     return { planId, options, error: null };
   } catch (error) {
-    if (
-      isRequestCancelled(error, request.signal) ||
-      (error instanceof ApiError && error.redirected)
-    ) {
-      throw error;
-    }
+    if (isRequestCancelled(error, request.signal)) throw error;
+    console.error(error);
     return {
       planId,
       options: { full: {}, pruned: {} },
