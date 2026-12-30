@@ -1,7 +1,7 @@
 import { useMemo, useState, type SubmitEvent } from "react";
 import { Button, Group } from "@mantine/core";
 import { useRouteLoaderData } from "react-router";
-import BlueprintSelect from "../../../components/BlueprintSelect";
+import BlueprintSelect from "../../blueprints/BlueprintSelect";
 import type { BomResponse } from "../bom";
 import type { PlanEditorData } from "./planEditorLoader";
 

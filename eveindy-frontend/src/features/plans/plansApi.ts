@@ -6,10 +6,10 @@ export type PlanSummary = {
   description: string | null;
 };
 
-export async function getPlans(signal: AbortSignal): Promise<PlanSummary[]> {
+export async function getPlans(): Promise<PlanSummary[]> {
   const response = await apiFetch(
     "/api/plans",
-    { signal },
+    {},
     { redirectOnHttpError: false },
   );
   return response.json();

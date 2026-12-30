@@ -6,7 +6,7 @@ import {
 import {
   getBlueprints,
   type BlueprintOption,
-} from "../../../lib/blueprintsApi";
+} from "../../blueprints/blueprintsApi";
 
 // The plan itself comes from the parent "plan" route; see ../planLoader.ts.
 export type PlanEditorData = {

@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { Select, type ComboboxItem, type OptionsFilter } from "@mantine/core";
-import type { BlueprintOption } from "../lib/blueprintsApi";
+import type { BlueprintOption } from "./blueprintsApi";
 
 type BlueprintSelectProps = {
   blueprints: BlueprintOption[];

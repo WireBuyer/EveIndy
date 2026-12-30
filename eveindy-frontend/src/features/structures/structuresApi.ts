@@ -29,7 +29,7 @@ export type StructureSettings = {
 export type Structure = StructureSummary & StructureSettings;
 
 export async function getStructures(
-  signal: AbortSignal,
+  signal?: AbortSignal,
   pagePath?: string,
 ): Promise<StructureSummary[]> {
   const response = await apiFetch("/api/structures", { signal }, { pagePath });

@@ -11,7 +11,7 @@ import {
   Title,
 } from "@mantine/core";
 import { Link, useNavigate } from "react-router";
-import { ApiError, isRequestCancelled } from "../../lib/api";
+import { ApiError } from "../../lib/api";
 import { useAuth } from "../auth/auth";
 import PlanForm from "./PlanForm";
 import { deletePlan, getPlans, type PlanSummary } from "./plansApi";
@@ -24,19 +24,12 @@ function UserPlans() {
   const navigate = useNavigate();
 
   useEffect(() => {
-    const controller = new AbortController();
-
-    getPlans(controller.signal)
-      .then((data) => {
-        if (!controller.signal.aborted) setPlans(data);
-      })
+    getPlans()
+      .then(setPlans)
       .catch((error: unknown) => {
-        if (isRequestCancelled(error, controller.signal)) return;
-        if (!(error instanceof ApiError)) console.error(error);
+        console.error(error);
         setFailed(true);
       });
-
-    return () => controller.abort();
   }, []);
 
   async function removePlan(id: string) {

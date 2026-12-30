@@ -11,7 +11,7 @@ import {
   Title,
 } from "@mantine/core";
 import { Link, useNavigate } from "react-router";
-import { ApiError, isRequestCancelled } from "../../lib/api";
+import { ApiError } from "../../lib/api";
 import { useAuth } from "../auth/auth";
 import StructureForm from "./StructureForm";
 import {
@@ -28,19 +28,12 @@ function UserStructures() {
   const navigate = useNavigate();
 
   useEffect(() => {
-    const controller = new AbortController();
-
-    getStructures(controller.signal)
-      .then((data) => {
-        if (!controller.signal.aborted) setStructures(data);
-      })
+    getStructures()
+      .then(setStructures)
       .catch((error: unknown) => {
-        if (isRequestCancelled(error, controller.signal)) return;
-        if (!(error instanceof ApiError)) console.error(error);
+        console.error(error);
         setFailed(true);
       });
-
-    return () => controller.abort();
   }, []);
 
   async function removeStructure(id: string) {

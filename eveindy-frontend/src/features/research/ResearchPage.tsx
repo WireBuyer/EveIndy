@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
 import { Select, Stack, Title } from "@mantine/core";
 import { useLoaderData } from "react-router";
-import BlueprintSelect from "../../components/BlueprintSelect";
-import { ApiError, isRequestCancelled } from "../../lib/api";
+import BlueprintSelect from "../blueprints/BlueprintSelect";
 import { useAuth } from "../auth/auth";
 import {
   getStructures,
@@ -25,19 +24,8 @@ function StructurePicker({ signedIn, value, onChange }: StructurePickerProps) {
 
   useEffect(() => {
     if (!signedIn) return;
-    const controller = new AbortController();
-
-    getStructures(controller.signal)
-      .then((data) => {
-        if (!controller.signal.aborted) setStructures(data);
-      })
-      .catch((error: unknown) => {
-        // on failure the list just keeps the custom option
-        if (isRequestCancelled(error, controller.signal)) return;
-        if (!(error instanceof ApiError)) console.error(error);
-      });
-
-    return () => controller.abort();
+    // on failure the list just keeps the custom option
+    getStructures().then(setStructures).catch(console.error);
   }, [signedIn]);
 
   const data = [
@@ -84,9 +72,11 @@ function ResearchPage() {
         value={blueprintID}
         onChange={setBlueprintID}
       />
+      {/* the key resets the picker on login and logout, so old structures don't stay listed */}
       <StructurePicker
+        key={user ? "signed-in" : "signed-out"}
         signedIn={user !== null}
-        value={structureId}
+        value={user ? structureId : CUSTOM_STRUCTURE}
         onChange={setStructureId}
       />
     </Stack>
