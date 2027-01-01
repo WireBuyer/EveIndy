@@ -11,5 +11,7 @@ public record PrintMetadata(
         // packaged m3 of one product unit
         double productVolume,
         long outputPerRun,
-        long activityTime
+        long activityTime,
+        // base seconds, the same for ME and TE; null when the blueprint can't be researched
+        Long researchTime
 ) {}

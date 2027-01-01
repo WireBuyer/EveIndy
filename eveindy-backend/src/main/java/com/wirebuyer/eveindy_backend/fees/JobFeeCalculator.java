@@ -8,7 +8,8 @@ import java.util.List;
 
 @Component
 public class JobFeeCalculator {
-    private static final double SCC_BASE_RATE = 0.04;
+    public static final double PRODUCTION_SCC_RATE = 0.04;
+    public static final double RESEARCH_SCC_RATE = 0.02;
 
     private final AdjustedPrices adjustedPrices;
 
@@ -33,9 +34,9 @@ public class JobFeeCalculator {
     }
 
     public JobFees calculateFees(double estimatedValuePerPrint, int prints,
-                                 double systemIndex, double costModifier, double taxRate) {
+                                 double systemIndex, double costModifier, double taxRate, double sccRate) {
         return new JobFees(
-                Math.ceil(estimatedValuePerPrint * SCC_BASE_RATE) * prints,
+                Math.ceil(estimatedValuePerPrint * sccRate) * prints,
                 Math.ceil(estimatedValuePerPrint * systemIndex * costModifier) * prints,
                 Math.ceil(estimatedValuePerPrint * taxRate) * prints);
     }

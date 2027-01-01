@@ -15,7 +15,6 @@ import javax.sql.DataSource;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 @Repository
 public class IndustryRepository {
@@ -69,9 +68,11 @@ public class IndustryRepository {
                        prod.typeName AS productName,
                        prod.packagedVolume AS productVolume,
                        p.quantity AS outputPerRun,
-                       a.time AS activityTime
+                       a.time AS activityTime,
+                       r.time AS researchTime
                 FROM industryActivityProducts p
                 JOIN industryActivity a ON a.typeID = p.typeID AND a.activityID = p.activityID
+                LEFT JOIN industryActivity r ON r.typeID = p.typeID AND r.activityID = 4
                 JOIN invTypes bp ON bp.typeID = p.typeID
                 JOIN invTypes prod ON prod.typeID = p.productTypeID
                 JOIN invGroups pg ON pg.groupID = prod.groupID
@@ -88,16 +89,8 @@ public class IndustryRepository {
                         rows.getString("productName"),
                         rows.getDouble("productVolume"),
                         rows.getLong("outputPerRun"),
-                        rows.getLong("activityTime"))).list();
-    }
-
-    // blueprints that can be researched for ME or TE
-    public Set<Integer> loadResearchableBlueprintIDs() {
-        return Set.copyOf(jdbcClient.sql("""
-                SELECT typeID
-                FROM industryActivity
-                WHERE activityID IN (3, 4)
-                """).query(Integer.class).list());
+                        rows.getLong("activityTime"),
+                        rows.getObject("researchTime") == null ? null : rows.getLong("researchTime"))).list();
     }
 
     public Map<Integer, String> loadRigNames() {

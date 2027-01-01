@@ -174,7 +174,8 @@ public class BomCalculator {
 
         double estimatedValuePerPrint = jobFeeCalculator.estimateProductionValue(inputs, runs);
         return jobFeeCalculator.calculateFees(estimatedValuePerPrint, prints,
-                systemIndex, structureSettings.costModifier(), structureSettings.taxRate());
+                systemIndex, structureSettings.costModifier(), structureSettings.taxRate(),
+                JobFeeCalculator.PRODUCTION_SCC_RATE);
     }
 
     private long calculateTime(PrintMetadata metadata, int te, long runs, double structureTimeModifier) {

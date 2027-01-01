@@ -31,7 +31,6 @@ public class IndustryCatalog {
     private final Map<String, Integer> structureNameToTypeId;
     private final Map<Integer, PrintMetadata> blueprintIdToMetadata;
     private final Map<Integer, PrintMetadata> productIdToMetadata;
-    private final Set<Integer> researchableBlueprintIds;
     private final Map<Integer, Map<Activity, List<MaterialInput>>> materialsForPrint;
     private final Map<Integer, Security> systemSecurity;
     private final Map<String, Integer> systemNameToId;
@@ -57,7 +56,6 @@ public class IndustryCatalog {
             productMetadata.put(metadata.productID(), metadata);
         }
         this.productIdToMetadata = Map.copyOf(productMetadata);
-        this.researchableBlueprintIds = industryRepository.loadResearchableBlueprintIDs();
 
         Map<Integer, Map<Activity, List<MaterialInput>>> materials = new HashMap<>();
         for (MaterialInput input : industryRepository.loadMaterialInputs()) {
@@ -164,10 +162,6 @@ public class IndustryCatalog {
 
     public Collection<PrintMetadata> getAllPrints() {
         return blueprintIdToMetadata.values();
-    }
-
-    public boolean isResearchable(int blueprintID) {
-        return researchableBlueprintIds.contains(blueprintID);
     }
 
     public int structureNameToTypeID(String name) {

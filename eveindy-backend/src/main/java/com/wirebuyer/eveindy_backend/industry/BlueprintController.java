@@ -27,7 +27,7 @@ public class BlueprintController {
                 .map(BlueprintController::toDto)
                 .toList();
         this.researchableBlueprints = sorted.stream()
-                .filter(print -> industryCatalog.isResearchable(print.blueprintID()))
+                .filter(print -> print.researchTime() != null)
                 .map(BlueprintController::toDto)
                 .toList();
     }
