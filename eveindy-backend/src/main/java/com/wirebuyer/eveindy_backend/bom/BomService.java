@@ -5,8 +5,10 @@ import com.wirebuyer.eveindy_backend.bom.domain.BomNode;
 import com.wirebuyer.eveindy_backend.bom.domain.BomResult;
 import com.wirebuyer.eveindy_backend.bom.domain.MaterialTotal;
 import com.wirebuyer.eveindy_backend.industry.IndustryCatalog;
+import com.wirebuyer.eveindy_backend.industry.domain.Activity;
 import com.wirebuyer.eveindy_backend.industry.domain.PrintMetadata;
 import com.wirebuyer.eveindy_backend.plan.StructureAssignments;
+import com.wirebuyer.eveindy_backend.plan.StructureOverride;
 import com.wirebuyer.eveindy_backend.plan.repo.PlanRepository;
 import com.wirebuyer.eveindy_backend.plan.entity.BuyPrintEntity;
 import com.wirebuyer.eveindy_backend.plan.entity.ChildOverrideEntity;
@@ -14,8 +16,9 @@ import com.wirebuyer.eveindy_backend.plan.entity.PlanEntity;
 import com.wirebuyer.eveindy_backend.plan.entity.RootPrintEntity;
 import com.wirebuyer.eveindy_backend.market.MarketPrices;
 import com.wirebuyer.eveindy_backend.pricing.PricingSettings;
+import com.wirebuyer.eveindy_backend.structures.DefaultStructures;
 import com.wirebuyer.eveindy_backend.structures.StructureService;
-import com.wirebuyer.eveindy_backend.structures.entity.StructureEntity;
+import com.wirebuyer.eveindy_backend.structures.domain.StructureConfig;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -126,12 +129,15 @@ public class BomService {
         }
 
         // build the assignments from the structures loaded with their rigs
-        Map<UUID, StructureEntity> structures = structureService.getOwnedStructuresWithRigs(userId, structureIds);
-        Map<Integer, StructureEntity> overrides = new LinkedHashMap<>();
-        overrideIds.forEach((blueprintID, structureId) -> overrides.put(blueprintID, structures.get(structureId)));
+        Map<UUID, StructureConfig> structures = new HashMap<>();
+        structureService.getOwnedStructuresWithRigs(userId, structureIds)
+                .forEach((id, structure) -> structures.put(id, StructureConfig.from(structure)));
+        Map<Integer, StructureOverride> overrides = new LinkedHashMap<>();
+        overrideIds.forEach((blueprintID, structureId) ->
+                overrides.put(blueprintID, new StructureOverride(structureId, structures.get(structureId))));
         return new StructureAssignments(
-                manufacturingId == null ? null : structures.get(manufacturingId),
-                reactionId == null ? null : structures.get(reactionId),
+                manufacturingId == null ? DefaultStructures.get(Activity.MANUFACTURING) : structures.get(manufacturingId),
+                reactionId == null ? DefaultStructures.get(Activity.REACTION) : structures.get(reactionId),
                 overrides);
     }
 }

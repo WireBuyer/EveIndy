@@ -7,6 +7,7 @@ import com.wirebuyer.eveindy_backend.industry.domain.BonusType;
 import com.wirebuyer.eveindy_backend.industry.domain.EffectKey;
 import com.wirebuyer.eveindy_backend.industry.domain.IndustryEffect;
 import com.wirebuyer.eveindy_backend.industry.domain.Security;
+import com.wirebuyer.eveindy_backend.industry.domain.StructureTypes;
 import com.wirebuyer.eveindy_backend.industry.repo.IndustryRepository;
 import org.springframework.stereotype.Component;
 
@@ -17,15 +18,15 @@ import java.util.*;
 public class IndustryCatalog {
     // TODO: implement fortizar variants later
     private static final Map<Integer, String> STRUCTURE_NAMES = Map.ofEntries(
-            Map.entry(0, "Station"),
-            Map.entry(35825, "Raitaru"),
-            Map.entry(35826, "Azbel"),
-            Map.entry(35827, "Sotiyo"),
-            Map.entry(35832, "Astrahus"),
-            Map.entry(35833, "Fortizar"),
-            Map.entry(35834, "Keepstar"),
-            Map.entry(35835, "Athanor"),
-            Map.entry(35836, "Tatara")
+            Map.entry(StructureTypes.STATION, "Station"),
+            Map.entry(StructureTypes.RAITARU, "Raitaru"),
+            Map.entry(StructureTypes.AZBEL, "Azbel"),
+            Map.entry(StructureTypes.SOTIYO, "Sotiyo"),
+            Map.entry(StructureTypes.ASTRAHUS, "Astrahus"),
+            Map.entry(StructureTypes.FORTIZAR, "Fortizar"),
+            Map.entry(StructureTypes.KEEPSTAR, "Keepstar"),
+            Map.entry(StructureTypes.ATHANOR, "Athanor"),
+            Map.entry(StructureTypes.TATARA, "Tatara")
     );
 
     private final Map<String, Integer> structureNameToTypeId;

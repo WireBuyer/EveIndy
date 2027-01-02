@@ -95,10 +95,11 @@ function StructureForm({ structure, onSaved, onCancel }: StructureFormProps) {
             />
           </Group>
           <Group align="flex-start" gap="sm">
+            {/* TODO: show which system is used when this is empty. It depends on the job (DefaultStructures.java) */}
             <TextInput
               label="System"
               name="systemName"
-              placeholder="Optional. Defaults to Jita."
+              placeholder="Optional"
               value={systemName}
               onChange={(event) => setSystemName(event.currentTarget.value)}
               w={260}

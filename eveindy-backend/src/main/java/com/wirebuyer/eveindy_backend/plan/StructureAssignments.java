@@ -1,35 +1,34 @@
 package com.wirebuyer.eveindy_backend.plan;
 
 import com.wirebuyer.eveindy_backend.industry.domain.Activity;
-import com.wirebuyer.eveindy_backend.structures.entity.StructureEntity;
+import com.wirebuyer.eveindy_backend.structures.domain.StructureConfig;
 
 import java.util.Map;
 import java.util.UUID;
 
 public record StructureAssignments(
-        StructureEntity defaultManufacturingStructure,
-        StructureEntity defaultReactionStructure,
-        Map<Integer, StructureEntity> overrides
+        StructureConfig defaultManufacturingStructure,
+        StructureConfig defaultReactionStructure,
+        Map<Integer, StructureOverride> overrides
 ) {
     public StructureAssignments {
         overrides = Map.copyOf(overrides);
     }
 
-    public StructureEntity getStructure(int blueprintID, Activity activity) {
-        StructureEntity override = overrides.get(blueprintID);
+    public StructureConfig getStructure(int blueprintID, Activity activity) {
+        StructureOverride override = overrides.get(blueprintID);
         if (override != null) {
-            return override;
+            return override.config();
         }
         return switch (activity) {
             case MANUFACTURING -> defaultManufacturingStructure;
             case REACTION -> defaultReactionStructure;
-            // TODO: make this throw later
-            default -> null;
+            default -> throw new IllegalArgumentException("Plans have no structure for activity: " + activity);
         };
     }
 
     public UUID overrideIdFor(int blueprintID) {
-        StructureEntity override = overrides.get(blueprintID);
-        return override == null ? null : override.getId();
+        StructureOverride override = overrides.get(blueprintID);
+        return override == null ? null : override.structureID();
     }
 }

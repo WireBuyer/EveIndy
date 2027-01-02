@@ -28,9 +28,7 @@ function StructurePage() {
       ) : (
         <>
           <Text>Structure type: {structure.structureName}</Text>
-          <Text>
-            Solar system: {structure.systemName ?? "Not set (uses Jita)"}
-          </Text>
+          <Text>Solar system: {structure.systemName ?? "Not set"}</Text>
           <Text>Tax rate: {structure.taxRate * 100}%</Text>
           <Text>Rigs: {structure.rigNames.join(", ") || "None"}</Text>
           <Button

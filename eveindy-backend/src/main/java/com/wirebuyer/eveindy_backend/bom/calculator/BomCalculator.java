@@ -15,7 +15,7 @@ import com.wirebuyer.eveindy_backend.plan.entity.ChildOverrideEntity;
 import com.wirebuyer.eveindy_backend.plan.entity.RootPrintEntity;
 import com.wirebuyer.eveindy_backend.structures.StructureCalculator;
 import com.wirebuyer.eveindy_backend.structures.StructureSettings;
-import com.wirebuyer.eveindy_backend.structures.entity.StructureEntity;
+import com.wirebuyer.eveindy_backend.structures.domain.StructureConfig;
 import org.springframework.stereotype.Component;
 
 import java.util.*;
@@ -133,9 +133,9 @@ public class BomCalculator {
             int me, int te,
             long runs, int prints,
             long requiredQuantity) {
-        StructureEntity structure = structures.getStructure(metadata.blueprintID(), metadata.activity());
+        StructureConfig structureConfig = structures.getStructure(metadata.blueprintID(), metadata.activity());
         StructureSettings structureSettings = structureCalculator.calculate(
-                structure, metadata.activity(), metadata.productGroupID(), metadata.productCategoryID());
+                structureConfig, metadata.activity(), metadata.productGroupID(), metadata.productCategoryID());
         
         // backup check to only apply me if it's a manufacturing blueprint (reactions are 0)
         double blueprintMeFactor = metadata.activity() == Activity.MANUFACTURING

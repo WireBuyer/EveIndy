@@ -12,6 +12,7 @@ import com.wirebuyer.eveindy_backend.industry.domain.Activity;
 import com.wirebuyer.eveindy_backend.industry.domain.PrintMetadata;
 import com.wirebuyer.eveindy_backend.research.dto.ResearchRequest;
 import com.wirebuyer.eveindy_backend.research.dto.ResearchResultDto;
+import com.wirebuyer.eveindy_backend.structures.DefaultStructures;
 import com.wirebuyer.eveindy_backend.structures.StructureCalculator;
 import com.wirebuyer.eveindy_backend.structures.StructureSettings;
 
@@ -44,10 +45,11 @@ public class ResearchService {
         // each TE level is worth 2%
         int teSeconds = SECONDS_BY_LEVEL[researchRequest.teTarget() / 2]
                 - SECONDS_BY_LEVEL[researchRequest.teCurrent() / 2];
-        // null uses the default Jita station
-        StructureSettings meStructure = structureCalculator.calculate(null, Activity.RESEARCH_MATERIAL,
+        StructureSettings meStructure = structureCalculator.calculate(
+                DefaultStructures.get(Activity.RESEARCH_MATERIAL), Activity.RESEARCH_MATERIAL,
                 printMetadata.productGroupID(), printMetadata.productCategoryID());
-        StructureSettings teStructure = structureCalculator.calculate(null, Activity.RESEARCH_TIME,
+        StructureSettings teStructure = structureCalculator.calculate(
+                DefaultStructures.get(Activity.RESEARCH_TIME), Activity.RESEARCH_TIME,
                 printMetadata.productGroupID(), printMetadata.productCategoryID());
 
         return new ResearchResultDto(
